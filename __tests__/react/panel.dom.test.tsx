@@ -148,14 +148,14 @@ describe("AttachmentPanel", () => {
     await flush();
     fireEvent.click(screen.getByRole("button", { name: T.add }));
     await flush();
-    expect(screen.getByText(T.added(1))).toBeTruthy();
+    expect(await screen.findByText(T.added(1))).toBeTruthy();
     expect(api.calls.find(([name]) => name === "pick")?.[1]).toMatchObject({
       category: "fatura",
     });
     // The same file again: reused, told so.
     fireEvent.click(screen.getByRole("button", { name: T.add }));
     await flush();
-    expect(screen.getByText(T.existing("a"))).toBeTruthy();
+    expect(await screen.findByText(T.existing("a"))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: T.dismiss }));
     // A dialog closed with nothing picked says nothing.
     picks = [];
@@ -190,7 +190,7 @@ describe("AttachmentPanel", () => {
     });
     await flush();
     expect(screen.getByText(T.rejected(2))).toBeTruthy();
-    expect(screen.getByText(T.added(1))).toBeTruthy();
+    expect(await screen.findByText(T.added(1))).toBeTruthy();
     fireEvent.drop(panel, {
       dataTransfer: { files: [fileOf("y.exe", pdf(4))] },
     });
@@ -202,7 +202,7 @@ describe("AttachmentPanel", () => {
       clipboardData: { files: [fileOf("c.txt", text("not"))] },
     });
     await flush();
-    expect(screen.getByText(T.added(1))).toBeTruthy();
+    expect(await screen.findByText(T.added(1))).toBeTruthy();
     // Nothing dropped is nothing to do.
     fireEvent.drop(panel, { dataTransfer: { files: [] } });
     expect(view.container.querySelectorAll(".hd-attachment-card")).toHaveLength(
@@ -358,7 +358,7 @@ describe("AttachmentPanel", () => {
     );
     await flush();
     expect(screen.queryByTestId("attachment-scans")).toBeNull();
-    expect(screen.getByText(T.added(1))).toBeTruthy();
+    expect(await screen.findByText(T.added(1))).toBeTruthy();
     expect(
       api.calls.find(([name]) => name === "scans.attach")?.[1]
     ).toMatchObject({ ids: ["tarama1.pdf"], category: "tarama" });
