@@ -189,13 +189,13 @@ describe("AttachmentPanel", () => {
       },
     });
     await flush();
-    expect(screen.getByText(T.rejected(2))).toBeTruthy();
+    expect(await screen.findByText(T.rejected(2))).toBeTruthy();
     expect(await screen.findByText(T.added(1))).toBeTruthy();
     fireEvent.drop(panel, {
       dataTransfer: { files: [fileOf("y.exe", pdf(4))] },
     });
     await flush();
-    expect(screen.getByText(T.rejected(1))).toBeTruthy();
+    expect(await screen.findByText(T.rejected(1))).toBeTruthy();
     // Paste: files only; text is left to the page.
     fireEvent.paste(panel, { clipboardData: { files: [] } });
     fireEvent.paste(panel, {
@@ -285,7 +285,7 @@ describe("AttachmentPanel", () => {
     openMenu("Araç ruhsatı");
     choose(T.newVersion);
     await flush();
-    expect(screen.getByText(T.version(2))).toBeTruthy();
+    expect(await screen.findByText(T.version(2))).toBeTruthy();
     // A dialog closed without a file adds nothing.
     picks = [];
     openMenu("Araç ruhsatı");
@@ -312,7 +312,7 @@ describe("AttachmentPanel", () => {
       key: "Delete",
     });
     await flush();
-    expect(screen.getByText(T.removed("Araç ruhsatı"))).toBeTruthy();
+    expect(await screen.findByText(T.removed("Araç ruhsatı"))).toBeTruthy();
     expect(screen.queryByTestId(`attachment-card-${id}`)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: T.undo }));
     await flush();
@@ -321,7 +321,7 @@ describe("AttachmentPanel", () => {
     openMenu("On");
     choose(T.remove);
     await flush();
-    expect(screen.getByText(T.removed("On"))).toBeTruthy();
+    expect(await screen.findByText(T.removed("On"))).toBeTruthy();
     vi.spyOn(api, "setLocked").mockRejectedValueOnce(
       new DataError("Kayıt değişti.", "VERSION_CONFLICT")
     );

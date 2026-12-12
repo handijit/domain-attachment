@@ -108,13 +108,13 @@ describe("the panel's viewer and editor", () => {
       />
     );
     await flush();
-    expect(screen.getByText(P.expires("01.01.2027"))).toBeTruthy();
+    expect(await screen.findByText(P.expires("01.01.2027"))).toBeTruthy();
     fireEvent.click(screen.getByText("Ruhsat"));
     await flush();
     const viewer = screen.getByTestId("attachment-viewer");
     fireEvent.click(within(viewer).getByRole("button", { name: V.newVersion }));
     await flush();
-    expect(screen.getByText(P.added(1))).toBeTruthy();
+    expect(await screen.findByText(P.added(1))).toBeTruthy();
     expect(screen.getAllByText(P.version(2)).length).toBeGreaterThan(0);
   });
 
