@@ -1,0 +1,330 @@
+/*
+ * @handijitcom/domain-attachment: the attachment panel and the viewer. Colours, spacing and type come
+ * from @handijitcom/ui's design tokens (--hd-*); nothing here is a raw colour. Import once:
+ * `import "@handijitcom/domain-attachment/styles.css";`.
+ */
+
+.hd-attachment-icon {
+  flex-shrink: 0;
+  vertical-align: -0.125em;
+}
+
+.hd-attachment-muted {
+  color: var(--hd-text-3);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-attachment-spacer {
+  flex: 1;
+}
+
+/* The panel. */
+
+.hd-attachment-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+}
+
+.hd-attachment-panel__header {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-attachment-panel__title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--hd-type-h4-size);
+  font-weight: var(--hd-type-h4-weight);
+  line-height: var(--hd-type-h4-line-height);
+}
+
+.hd-attachment-panel__drop {
+  position: absolute;
+  z-index: var(--hd-z-raised);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--hd-primary);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-primary-soft);
+  color: var(--hd-primary-text);
+  font-weight: var(--hd-font-weight-semibold);
+  pointer-events: none;
+}
+
+.hd-attachment-notice {
+  margin: 0;
+  padding-inline-start: var(--hd-space-4);
+}
+
+/* The cards. */
+
+.hd-attachment-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: var(--hd-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-attachment-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
+}
+
+.hd-attachment-card__open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  padding: var(--hd-space-2);
+  border: 0;
+  border-radius: var(--hd-radius-md);
+  background: transparent;
+  color: var(--hd-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.hd-attachment-card__open:focus-visible {
+  outline: 2px solid var(--hd-focus);
+  outline-offset: 2px;
+}
+
+.hd-attachment-card__thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 112px;
+  overflow: hidden;
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-inset);
+  color: var(--hd-text-3);
+}
+
+.hd-attachment-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hd-attachment-card__title {
+  overflow: hidden;
+  font-weight: var(--hd-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-attachment-card__meta {
+  color: var(--hd-text-3);
+  font-size: var(--hd-type-caption-size);
+}
+
+.hd-attachment-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-1);
+  padding: 0 var(--hd-space-2) var(--hd-space-2);
+}
+
+.hd-attachment-card__badges:empty {
+  display: none;
+}
+
+.hd-attachment-card > [role="presentation"],
+.hd-attachment-card > button:last-child {
+  position: absolute;
+  top: var(--hd-space-1);
+  right: var(--hd-space-1);
+}
+
+/* The viewer. */
+
+.hd-attachment-viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--hd-space-4);
+  min-height: 420px;
+}
+
+.hd-attachment-viewer__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  min-width: 0;
+}
+
+.hd-attachment-viewer__tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--hd-space-1);
+}
+
+.hd-attachment-viewer__stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  max-height: 70vh;
+  overflow: hidden;
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-bg-inset);
+}
+
+.hd-attachment-viewer__stage--actual {
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: auto;
+}
+
+.hd-attachment-viewer__stage--file {
+  flex-direction: column;
+  gap: var(--hd-space-3);
+  padding: var(--hd-space-6);
+  text-align: center;
+}
+
+.hd-attachment-viewer__image {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  transition: transform var(--hd-duration-base) var(--hd-ease-standard);
+}
+
+.hd-attachment-viewer__stage--actual .hd-attachment-viewer__image {
+  max-width: none;
+  max-height: none;
+}
+
+.hd-attachment-viewer__image[data-rotation="90"] {
+  transform: rotate(90deg);
+}
+
+.hd-attachment-viewer__image[data-rotation="180"] {
+  transform: rotate(180deg);
+}
+
+.hd-attachment-viewer__image[data-rotation="270"] {
+  transform: rotate(270deg);
+}
+
+.hd-attachment-viewer__thumbnail {
+  max-width: 256px;
+  max-height: 256px;
+  box-shadow: var(--hd-shadow-1);
+}
+
+.hd-attachment-viewer__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+  min-width: 0;
+}
+
+.hd-attachment-viewer__heading {
+  margin: 0;
+  font-size: var(--hd-type-small-size);
+  font-weight: var(--hd-font-weight-semibold);
+}
+
+.hd-attachment-details {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--hd-space-1) var(--hd-space-3);
+  margin: 0;
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-attachment-details dt {
+  color: var(--hd-text-3);
+}
+
+.hd-attachment-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.hd-attachment-versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-attachment-versions__item {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  padding: var(--hd-space-1);
+  border-radius: var(--hd-radius-sm);
+}
+
+.hd-attachment-versions__item[aria-current="true"] {
+  background: var(--hd-primary-soft);
+}
+
+.hd-attachment-versions__open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hd-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.hd-attachment-versions__actions {
+  display: flex;
+  gap: var(--hd-space-1);
+}
+
+/* The edit dialog and the scan inbox. */
+
+.hd-attachment-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+}
+
+.hd-attachment-scans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-attachment-scans__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-attachment-scans__check {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-attachment-viewer__image {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .hd-attachment-viewer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

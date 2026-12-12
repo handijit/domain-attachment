@@ -1,0 +1,62 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-12
+
+First release under the `@handijitcom` scope: previously `@handijit/domain-attachment` 0.3.3,
+unpublished and used by no program, so the owner's decisions of 12 December 2026 are taken here
+instead of in a later major: English names, the `attachment_` prefix, the data contract's
+refusal codes, one schema step, `@handijitcom/ui` 3, and the service engine's revised
+`attachments` module (its Ek A leaves the customer document folder for a later version). The six
+entries are the same. An archive build (with its archive peers) and this one were run side by
+side on 105,578 calls: random calls of the pure functions and 300 random scenarios of 40 store
+calls on SQLite (ids mapped); they differ only in `readExifDate` for years whose local mean time
+offset has seconds (year 50 and the like), where `@handijitcom/date` now reads the wall clock
+exactly. [The README's migration table](./README.md#migrating-from-handijitdomain-attachment)
+lists each rename.
+
+### Changed
+
+- **Renamed** to `@handijitcom/domain-attachment`; `Dokuman*` names are `Attachment*`
+  (`AttachmentError`, `AttachmentDocument`, `createAttachmentStore`, `createAttachmentService`,
+  `ATTACHMENT_TEXTS` …), `isDokumanFileName` is `isAttachmentFileName`, `dokumanOps`
+  `attachmentOps`, `dokumanBackupAttachments` `backupAttachments`.
+- **Tables** `attachment_file`, `attachment_document`, `attachment_version`,
+  `attachment_file_search_row`, `attachment_file_fts`, `attachment_schema`; module id
+  `attachment`; the records' operation `attachment-records`; ids `Id<"attachment.document">`,
+  `Id<"attachment.version">`.
+- **One schema step** (`ATTACHMENT_SCHEMA_VERSION` 1, was 3): `ATTACHMENT_SCHEMA_SQL` and
+  `ATTACHMENT_SCHEMA_STEPS` replace `DOKUMAN_SCHEMA_V1_SQL` … `V3_SQL`; no file was made before.
+- **Refusals carry the data contract's codes** (§10) with the refusal in `details.reason`:
+  `INVALID` (`tooLarge`, `emptyFile`, `typeNotAllowed`, `blockedType`, `unreadable`),
+  `LIMIT_REACHED` (`tooMany`), `NOT_FOUND` (`notFound`, `fileMissing`, `openFailed`,
+  `noScanInbox`), `WRONG_STATUS` (`locked`, `deleted`), `BLOCKED` (`currentVersion`),
+  `CONFLICT` (`registryNoTaken`). A rejected attach outcome carries `reason` beside `code`.
+  `attachmentError`, `REFUSAL_CODES` and `refusalOf` are exported.
+- Peers: `@handijitcom/app-kit` ^1.0.0, `@handijitcom/data` ^2.0.0, `@handijitcom/date` ^1.0.0
+  (`readExifDate`'s wall clock), `@handijitcom/tr` ^1.1.0 (`foldTurkish`, as data's search
+  folds), and for `/react` `@handijitcom/ui` ^3.20.0 and React 19.
+
+### Removed
+
+- The customer document folder (`exportFolders`, its index pages and
+  `DOKUMAN_TEXTS.folder`): the service engine's Ek A.
+- The `program-tools` contract step, the Electron smoke test (`test:electron`) and the leftover
+  files of earlier versions that no build shipped (the old IPC handlers, the 1.x file import).
+
+### Fixed
+
+- **A disposal left the destroyed versions' file names in the full-text index** of a content no
+  other version used, until the next cleanup: personal data in a name outlived its
+  destruction. The index is rebuilt for every content of the destroyed document at once.
+- **A malformed tag, angle, category, source or duplicates rule of an attach call** stored the
+  file first and then failed for each file: a `TypeError` thrown from the store in main, a
+  refusal per file over the data process. It is now one `TypeError` for the call, before
+  anything is stored.
+- `requiredDocuments({ requirements: null })` was read as no requirements; it is a `TypeError`,
+  as any other value that is not a map is.
