@@ -121,6 +121,10 @@ const client = createAttachmentClient(ipcInvoke(ipcRenderer, "attachment"), { sc
 />;
 ```
 
+For an engine's migration chain, `ATTACHMENT_MODULE` (same entry) declares the module as
+`@handijitcom/engine-kit`'s `defineEngineModule` takes it: `attachment`, layer `domain`, its tables
+and steps, nothing before it but `data` and `enginekit`.
+
 ## When to use it
 
 Use it for every file a record carries: a work order's intake and delivery photos, an invoice's

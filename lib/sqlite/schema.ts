@@ -10,6 +10,8 @@ import type {
   Transaction,
 } from "@handijitcom/data/sqlite";
 
+import { ATTACHMENT_TABLES } from "./tables";
+
 /**
  * The module's tables (data contract §2–§6; declared in `ATTACHMENT_TABLES`).
  *
@@ -148,8 +150,23 @@ const migrateAttachmentSchema = (
 const attachmentSchemaVersion = (db: SqlConnection): number =>
   moduleSchemaVersion(db, "attachment");
 
+/**
+ * The module as an engine's migration chain takes it (`@handijitcom/engine-kit`'s
+ * `defineEngineModule`, ORTAK §8): every engine declares it from here, so its name, layer, tables
+ * and steps never drift between engines. It references no other module's tables (`after` is
+ * empty).
+ */
+const ATTACHMENT_MODULE = Object.freeze({
+  name: "attachment",
+  layer: "domain",
+  tables: Object.freeze(Object.values(ATTACHMENT_TABLES)),
+  steps: ATTACHMENT_SCHEMA_STEPS,
+  after: Object.freeze([]),
+} as const);
+
 export type { MigrateAttachmentOptions };
 export {
+  ATTACHMENT_MODULE,
   ATTACHMENT_SCHEMA_SQL,
   ATTACHMENT_SCHEMA_STEPS,
   ATTACHMENT_SCHEMA_VERSION,

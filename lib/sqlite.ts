@@ -7,6 +7,7 @@ export type {
   AttachmentStoreOptions,
 } from "./sqlite/attachment-store";
 export {
+  ATTACHMENT_MODULE,
   ATTACHMENT_SCHEMA_SQL,
   ATTACHMENT_SCHEMA_STEPS,
   ATTACHMENT_SCHEMA_VERSION,
