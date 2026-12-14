@@ -36,6 +36,7 @@ import {
 } from "../../lib/index";
 import type { AttachmentRecords } from "../../lib/index";
 import { DataError } from "@handijitcom/data";
+import { dataPortOf } from "../support/data-port";
 import { documentOf, versionOf } from "../support/documents";
 import { exifJpeg } from "../support/exif";
 import { pdf, text } from "../support/files";
@@ -394,10 +395,8 @@ describe("the records over the data process", () => {
     } as unknown as AttachmentRecords;
     const ops = attachmentOps(records);
     const handler = Object.values(ops)[0] as (input: unknown) => unknown;
-    expect(await handler(undefined)).toMatchObject({ ok: false });
-    const remote = createRecordsOverData({
-      request: async (request) => handler(request.input),
-    });
+    expect(handler(undefined)).toMatchObject({ ok: false });
+    const remote = createRecordsOverData({ request: dataPortOf(ops) });
     expect(await remote.getDocument("x")).toBeNull();
   });
 });

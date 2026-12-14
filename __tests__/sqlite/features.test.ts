@@ -1,12 +1,16 @@
+import { isThenable } from "@handijitcom/data";
 import { describe, expect, test } from "vitest";
 
 import {
   createRecordsOverData,
   attachmentOps,
+  RECORD_METHODS,
+  RECORDS_CHANNEL,
   storedFileName,
 } from "../../lib/index";
 import type { StoredFile } from "../../lib/index";
 import { createAttachmentStore } from "../../lib/sqlite";
+import { dataPortOf } from "../support/data-port";
 import { entity, uid } from "../support/ids";
 import { NOW, openTestDatabase } from "../support/sqlite";
 
@@ -674,10 +678,7 @@ describe("files, duplicates and required documents", () => {
   test("should answer the new calls through the data process", async () => {
     const { store } = setup();
     const ops = attachmentOps(store);
-    const records = createRecordsOverData({
-      request: async (request) =>
-        (ops[request.channel] as (input: unknown) => unknown)(request.input),
-    });
+    const records = createRecordsOverData({ request: dataPortOf(ops) });
     store.createDocument({
       entity: member,
       category: "saglik",
@@ -716,5 +717,41 @@ describe("files, duplicates and required documents", () => {
         })
       ).registry?.cancelNote
     ).toBe("İptal edildi");
+  });
+
+  test("every answer of every call is a reply the data process can send: no promise, clonable", () => {
+    const { store } = setup();
+    store.createDocument({
+      entity: member,
+      category: "saglik",
+      file: { hash: hashOf(1), fileName: "rapor.pdf" },
+    });
+    const op = attachmentOps(store)[RECORDS_CHANNEL] as (
+      input: unknown
+    ) => unknown;
+    const inputs = [
+      [],
+      [{}],
+      [{ entity: member }],
+      [hashOf(1)],
+      [{ hash: hashOf(1) }],
+      [{ entities: [member], requirements: {}, today: "2026-11-14" }],
+    ];
+    let answered = 0;
+    for (const method of [...RECORD_METHODS, "nope", "constructor"])
+      for (const args of [...inputs, "not a list"]) {
+        let answer: unknown;
+        try {
+          answer = op({ method, args });
+        } catch {
+          // A bug the data host answers itself (a TypeError for bad input); nothing to send.
+          continue;
+        }
+        expect(isThenable(answer), `${method} answered a promise`).toBe(false);
+        expect(structuredClone(answer)).toEqual(answer);
+        answered += 1;
+      }
+    // Most calls answer (a value or a refusal), so the check is not vacuous.
+    expect(answered).toBeGreaterThan(RECORD_METHODS.length * 2);
   });
 });

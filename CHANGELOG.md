@@ -6,6 +6,22 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-14
+
+### Fixed
+
+- **Every attachment call through the data process ended the process** (oto-servis audit D01:
+  photos, signatures and every printout with images failed with "An object could not be
+  cloned"). `attachmentOps` answered with `@handijitcom/data`'s async `createServiceDispatcher`,
+  so the data host posted a promise. It now uses `createSyncServiceDispatcher` (data 2.3.0) and
+  answers the `ServiceReply` itself. The tests reach the ops as the data process's port does
+  (at once, through structured clone), and a test checks that every call's answer is neither a
+  promise nor anything the port cannot copy.
+
+### Changed
+
+- Peer `@handijitcom/data` is now `^2.3.0`.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added

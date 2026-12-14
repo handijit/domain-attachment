@@ -1,8 +1,8 @@
 import {
   createServiceClient,
-  createServiceDispatcher,
+  createSyncServiceDispatcher,
 } from "@handijitcom/data";
-import type { ServiceDispatcher } from "@handijitcom/data";
+import type { ServiceReply } from "@handijitcom/data";
 
 import type {
   AsyncAttachmentRecords,
@@ -89,12 +89,14 @@ const createRecordsOverData = ({
 /**
  * The data process's half: the `ops` entry that answers `createRecordsOverData` with the store.
  * Spread it into the engine's `ops` beside the program's own:
- * `ops: { ...programOps, ...attachmentOps(createAttachmentStore(context)) }`.
+ * `ops: { ...programOps, ...attachmentOps(createAttachmentStore(context)) }`. The data host
+ * posts what an op returns at once, so the answer is the `ServiceReply` itself (data's
+ * synchronous dispatcher), never a promise.
  */
 const attachmentOps = (
   records: AttachmentRecords
-): Record<string, (input: unknown) => ReturnType<ServiceDispatcher>> => {
-  const dispatch = createServiceDispatcher<
+): Record<string, (input: unknown) => ServiceReply> => {
+  const dispatch = createSyncServiceDispatcher<
     AttachmentRecords,
     (typeof RECORD_METHODS)[number]
   >({ methods: RECORD_METHODS, service: records });
