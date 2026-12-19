@@ -22,7 +22,7 @@ dialogs, and a React **panel and viewer** built from `@handijitcom/ui`.
   written through data's record store and journal. A document's owner is a polymorphic
   reference `<short name>.<entity>` (`workorder.work_order`, `party.account`, `asset.asset`).
   Adding, choosing or taking out a version moves the document's `version`. One schema step. No
-  sensitive column, no encryption (D32).
+  sensitive column, no encryption (ORTAK §9).
 - **Refusals by the contract (§10).** `AttachmentError` is data's `ServiceError`: its `code` is
   `INVALID`, `NOT_FOUND`, `WRONG_STATUS`, `BLOCKED`, `LIMIT_REACHED` or `CONFLICT`, its
   `details.reason` names the refusal (`tooLarge`, `locked`, `registryNoTaken` …); a stale
@@ -270,7 +270,7 @@ form over the data process.
 | tables `dokuman_*`, module `dokuman`, channel `dokuman-records`                                                       | `attachment_*`, `attachment`, `attachment-records`                                                                                |
 | `DOKUMAN_SCHEMA_V1_SQL` … `V3_SQL`, version 3                                                                         | `ATTACHMENT_SCHEMA_SQL`, `ATTACHMENT_SCHEMA_STEPS`, version 1                                                                     |
 | codes `TOO_LARGE`, `TOO_MANY`, `LOCKED`, `CURRENT_VERSION`, `REGISTRY_NO_TAKEN` …                                     | the contract's codes with `details.reason` ([Refusals](#refusals)); a rejected outcome carries `reason`                           |
-| `exportFolders`, `DOKUMAN_TEXTS.folder` (customer document folder)                                                    | removed (Ek A)                                                                                                                    |
+| `exportFolders`, `DOKUMAN_TEXTS.folder` (customer document folder)                                                    | removed (not in the engines' scope)                                                                                               |
 | `@handijit/ui` 2                                                                                                      | `@handijitcom/ui` 3                                                                                                               |
 
 ## Contributing

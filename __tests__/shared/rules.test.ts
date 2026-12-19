@@ -44,7 +44,7 @@ describe("tags and angles", () => {
       "Olay",
       "Teşhis",
     ]);
-    // The customer document folder's words went with it (Ek A).
+    // The programs have no customer document folder, so its words are not in the texts.
     expect("folder" in ATTACHMENT_TEXTS).toBe(false);
   });
 
