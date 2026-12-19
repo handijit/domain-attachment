@@ -81,7 +81,7 @@ const createAttachmentClient = (
 
 /**
  * Main's half: answers a `AttachmentApi` client's calls with the page service, refuses the writes
- * while `readOnly()` is true (a trial or a subscription that ended), answers a malformed input
+ * while `readOnly()` is true (the license is not in force), answers a malformed input
  * from the page (a `TypeError`) with `INVALID_INPUT`, and sends every refusal as plain data so
  * its class and code cross the process. Hand it to `serveServiceOverIpc`.
  */
