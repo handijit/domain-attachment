@@ -222,7 +222,10 @@ describe("AttachmentPanel", () => {
     const [ruhsat] = await seed(api);
     render(
       <ReadOnlyProvider
-        notice={{ message: "Deneme süresi bitti.", tooltip: "Deneme bitti" }}
+        notice={{
+          message: "Lisansın süresi doldu; kayıtlarınız yerinde.",
+          tooltip: "Program şu an yalnız okunur",
+        }}
       >
         <AttachmentPanel api={api} entity={order} />
       </ReadOnlyProvider>
