@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-22
+
+### Fixed
+
+- Taking a file's words out of the search index could leave the connection's last rowid past 2^53; on
+  Node 26 indexing a file again, a cleanup and a rebuild then failed ("Value is too large to be
+  represented as a JavaScript number"). The deletes go through data's `deleteFromSearchIndex`.
+
+### Changed
+
+- Requires @handijitcom/data ^2.15.0.
+
 ## [1.9.1] - 2026-12-22
 
 ### Changed

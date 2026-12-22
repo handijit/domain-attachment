@@ -106,3 +106,39 @@ describe("store edges", () => {
     expect(store.searchText({ text: "tarama" })).toHaveLength(1);
   });
 });
+
+describe("the search index's writes", () => {
+  test("should index, forget and rebuild many files without a rowid Node cannot report", () => {
+    // Regression: a row taken out of the index left the connection's last rowid past 2^53, and
+    // Node 26 threw "Value is too large to be represented as a JavaScript number".
+    const { db, context } = openTestDatabase();
+    const store = createAttachmentStore(context);
+    const FILES = 300;
+    const indexed = (): number =>
+      db.prepare("SELECT rowid FROM attachment_file_fts").all().length;
+    const other = db.prepare("DELETE FROM attachment_version WHERE 0");
+    for (let seed = 1; seed <= FILES; seed += 1)
+      store.putFile({
+        hash: hashOf(seed),
+        storedName: storedFileName(hashOf(seed), "pdf"),
+        size: 10,
+        mime: "application/pdf",
+        extension: "pdf",
+        kind: "pdf",
+        width: null,
+        height: null,
+        thumbnail: null,
+      });
+    for (const text of ["ruhsat", "sigorta poliçesi"])
+      for (let seed = 1; seed <= FILES; seed += 1) {
+        store.setExtractedText({ hash: hashOf(seed), text });
+        other.run();
+      }
+    expect(indexed()).toBe(FILES);
+    expect(store.rebuildTextIndex()).toBe(FILES);
+    other.run();
+    expect(store.pruneFiles()).toHaveLength(FILES);
+    other.run();
+    expect(indexed()).toBe(0);
+  });
+});

@@ -1,5 +1,6 @@
 import {
   DataError,
+  deleteFromSearchIndex,
   ftsQuery,
   searchText as foldSearch,
   searchWords,
@@ -384,7 +385,11 @@ const createAttachmentStore = (
       hash
     );
     if (row !== undefined) {
-      run("DELETE FROM attachment_file_fts WHERE rowid = ?", row.rowid);
+      deleteFromSearchIndex(
+        all,
+        "DELETE FROM attachment_file_fts WHERE rowid = ?",
+        row.rowid
+      );
       run("DELETE FROM attachment_file_search_row WHERE rowid = ?", row.rowid);
     }
     const text = foldSearch(
@@ -1075,7 +1080,8 @@ const createAttachmentStore = (
       // A content row nothing refers to goes in the cleanup (data contract §1); the same content
       // attached again is recorded again under the same key.
       for (const row of rows) {
-        run(
+        deleteFromSearchIndex(
+          all,
           `DELETE FROM attachment_file_fts WHERE rowid =
              (SELECT rowid FROM attachment_file_search_row WHERE hash = ?)`,
           row.hash
@@ -1160,7 +1166,7 @@ const createAttachmentStore = (
 
   const rebuildTextIndex: AttachmentStore["rebuildTextIndex"] = () =>
     transaction(() => {
-      run("DELETE FROM attachment_file_fts");
+      deleteFromSearchIndex(all, "DELETE FROM attachment_file_fts");
       run("DELETE FROM attachment_file_search_row");
       for (const { hash } of all<{ hash: string }>(
         "SELECT hash FROM attachment_file ORDER BY hash"
