@@ -17,7 +17,8 @@ import {
   ScanInboxDialog,
 } from "../../lib/react";
 import { createMemoryAttachmentApi } from "../../lib/testing";
-import { documentOf } from "../support/documents";
+import { byDay } from "../../lib/react/document-day";
+import { documentOf, versionOf } from "../support/documents";
 import { violationsInBothThemes } from "../support/dom";
 import { jpeg, pdf, text } from "../support/files";
 import { entity } from "../support/ids";
@@ -66,7 +67,6 @@ describe("AttachmentViewer", () => {
         ...note.current,
         width: 10,
         height: 20,
-        capturedAt: "2026-11-12T07:00:00.000Z",
       },
     };
     const onClose = vi.fn();
@@ -91,6 +91,7 @@ describe("AttachmentViewer", () => {
       ".hd-attachment-viewer__image"
     ) as HTMLImageElement;
     expect(image.src).toMatch(/^data:image\/jpeg/);
+    expect(within(viewer).getByText(V.takenOn)).toBeTruthy();
     expect(await violationsInBothThemes()).toEqual([]);
     fireEvent.click(within(viewer).getByRole("button", { name: V.zoomActual }));
     expect(
@@ -119,7 +120,8 @@ describe("AttachmentViewer", () => {
     await flush();
     expect(within(viewer).getByText("Müşteri notu")).toBeTruthy();
     expect(within(viewer).getByText("10 × 20")).toBeTruthy();
-    expect(within(viewer).getByText(V.capturedAt)).toBeTruthy();
+    // Only a picture has a day it was taken.
+    expect(within(viewer).queryByText(V.takenOn)).toBeNull();
     expect(
       (
         within(viewer).getByRole("button", {
@@ -214,7 +216,7 @@ describe("AttachmentViewer", () => {
       <AttachmentViewer
         api={api}
         // The day somebody wrote on the picture is its day, whenever the file came.
-        documents={[taken, { ...second, issuedOn: "2025-03-04" }, report]}
+        documents={[taken, { ...second, takenOn: "2025-03-04" }, report]}
         documentId={second.id}
         timeZone="Europe/Istanbul"
         note="Görüntüleme içindir."
@@ -441,6 +443,7 @@ describe("DocumentEditDialog", () => {
     const onClose = vi.fn();
     const document = documentOf({
       title: "Ruhsat",
+      current: versionOf({ kind: "pdf" }),
       category: "eski-tur",
       note: "n",
       expiresOn: "2027-01-01",
@@ -496,7 +499,10 @@ describe("DocumentEditDialog", () => {
     const onClose = vi.fn();
     render(
       <DocumentEditDialog
-        document={documentOf({ title: "A" })}
+        document={documentOf({
+          title: "A",
+          current: versionOf({ kind: "pdf" }),
+        })}
         onSave={onSave}
         onClose={onClose}
       />
@@ -521,6 +527,67 @@ describe("DocumentEditDialog", () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: E.cancel }));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("a picture's day", () => {
+  const edit = (fields: Partial<AttachmentDocument>) => {
+    const onSave = vi.fn(async () => true);
+    render(
+      <DocumentEditDialog
+        document={documentOf({ title: "Film", ...fields })}
+        timeZone="Europe/Istanbul"
+        onSave={onSave}
+        onClose={() => undefined}
+      />
+    );
+    const dialog = within(screen.getByTestId("attachment-edit"));
+    const day = dialog.getByLabelText(E.takenOn) as HTMLInputElement;
+    return {
+      day,
+      write: (value: string) => {
+        fireEvent.change(day, { target: { value } });
+      },
+      save: async () => {
+        fireEvent.click(dialog.getByRole("button", { name: E.save }));
+        await flush();
+        return onSave.mock.lastCall as unknown as [{ takenOn: string | null }];
+      },
+    };
+  };
+
+  test("should stand ready as the camera's or the day it was added, and be kept once corrected", async () => {
+    const taken = versionOf({ capturedAt: "2026-01-05T07:00:00.000Z" });
+    const { day, save, write } = edit({ current: taken });
+    expect(day.value).toBe("2026-01-05");
+    expect((await save())[0].takenOn).toBeNull();
+    write("2025-03-04");
+    expect((await save())[0].takenOn).toBe("2025-03-04");
+    write("");
+    expect((await save())[0].takenOn).toBeNull();
+  });
+
+  test("should show what was written before", async () => {
+    const { day, save } = edit({ takenOn: "2024-02-01" });
+    expect(day.value).toBe("2024-02-01");
+    expect((await save())[0].takenOn).toBe("2024-02-01");
+  });
+
+  test("should order the documents, the newest first, those of one day as they came", () => {
+    const old = documentOf({ title: "eski", takenOn: "2025-03-04" });
+    const paper = documentOf({
+      title: "rapor",
+      current: versionOf({ kind: "pdf" }),
+      createdAt: "2026-02-01T09:00:00.000Z",
+      takenOn: "2020-01-01",
+    });
+    const one = documentOf({ title: "bir", takenOn: "2026-02-01" });
+    const next = documentOf({ title: "yeni", takenOn: "2026-06-01" });
+    expect(
+      byDay([old, paper, one, next], "Europe/Istanbul").map(
+        ({ title }) => title
+      )
+    ).toEqual(["yeni", "rapor", "bir", "eski"]);
   });
 });
 

@@ -140,10 +140,11 @@ describe("public surface", () => {
     expect(Object.keys(module).sort()).toEqual([...names].sort());
   });
 
-  test("should keep one schema step and the attachment_ tables", () => {
-    expect(sqlite.ATTACHMENT_SCHEMA_VERSION).toBe(1);
+  test("should keep its schema steps and the attachment_ tables", () => {
+    expect(sqlite.ATTACHMENT_SCHEMA_VERSION).toBe(2);
     expect(sqlite.ATTACHMENT_SCHEMA_STEPS).toEqual([
       sqlite.ATTACHMENT_SCHEMA_SQL,
+      "ALTER TABLE attachment_document ADD COLUMN taken_on TEXT;",
     ]);
     expect(
       Object.values(sqlite.ATTACHMENT_TABLES).map((table) => table.name)

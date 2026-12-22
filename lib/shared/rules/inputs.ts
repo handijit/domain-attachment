@@ -133,6 +133,8 @@ const parsePatch = (value: unknown, where: string): DocumentPatch => {
     });
   if (input.issuedOn !== undefined)
     patch.issuedOn = parseDay(input.issuedOn, `${where}.issuedOn`);
+  if (input.takenOn !== undefined)
+    patch.takenOn = parseDay(input.takenOn, `${where}.takenOn`);
   return patch;
 };
 

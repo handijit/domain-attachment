@@ -24,6 +24,7 @@ import type {
 } from "@handijitcom/domain-attachment";
 
 import { useAttachmentTexts } from "./AttachmentTextsProvider";
+import { dayOfDocument } from "./document-day";
 
 /** A document type the program offers (`{ value: "fatura", label: "Fatura" }`). */
 type DocumentCategory = { value: string; label: string };
@@ -32,6 +33,8 @@ type DocumentEditDialogProps = {
   document: AttachmentDocument;
   /** The program's document types; without them the type is free text. */
   categories?: readonly DocumentCategory[];
+  /** The company's IANA time zone, in which a picture's day is told; default `Europe/Istanbul`. */
+  timeZone?: string;
   /** Saves the patch; resolves true when it was saved (the dialog then closes itself). */
   onSave: (patch: DocumentPatch) => Promise<boolean>;
   onClose: () => void;
@@ -39,10 +42,11 @@ type DocumentEditDialogProps = {
 
 const NONE = "\u0000";
 
-/** The dialog that edits a document's name, type, number, issue and expiry days and note. */
+/** The dialog that edits a document's name, type, a picture's day, number, issue and expiry days and note. */
 const DocumentEditDialog = ({
   document,
   categories,
+  timeZone,
   onSave,
   onClose,
 }: DocumentEditDialogProps): ReactElement => {
@@ -52,6 +56,10 @@ const DocumentEditDialog = ({
   const [category, setCategory] = useState(document.category);
   const [note, setNote] = useState(document.note);
   const [number, setNumber] = useState(document.number);
+  const isPicture = document.current.kind === "image";
+  // A picture's day stands ready to be corrected; until it is, none is written on it.
+  const usual = isPicture ? dayOfDocument(document, timeZone) : "";
+  const [takenOn, setTakenOn] = useState(document.takenOn ?? usual);
   const [issuedOn, setIssuedOn] = useState(document.issuedOn ?? "");
   const [expiresOn, setExpiresOn] = useState(document.expiresOn ?? "");
   const [error, setError] = useState<string | undefined>(undefined);
@@ -70,6 +78,14 @@ const DocumentEditDialog = ({
       note: note.trim(),
       number: number.trim(),
       issuedOn: issuedOn === "" ? null : issuedOn,
+      ...(isPicture
+        ? {
+            takenOn:
+              takenOn === "" || (document.takenOn === null && takenOn === usual)
+                ? null
+                : takenOn,
+          }
+        : {}),
       expiresOn: expiresOn === "" ? null : expiresOn,
     });
     setSaving(false);
@@ -151,14 +167,33 @@ const DocumentEditDialog = ({
             )}
           </Field>
         ) : (
-          <Select
-            label={texts.category}
-            options={options}
-            value={category === "" ? NONE : category}
-            onChange={(value) => {
-              setCategory(value === NONE ? "" : value);
-            }}
-          />
+          <Field label={texts.category}>
+            {({ id }) => (
+              <Select
+                id={id}
+                label={texts.category}
+                options={options}
+                value={category === "" ? NONE : category}
+                onChange={(value) => {
+                  setCategory(value === NONE ? "" : value);
+                }}
+              />
+            )}
+          </Field>
+        )}
+        {isPicture && (
+          <Field label={texts.takenOn}>
+            {(props) => (
+              <Input
+                {...props}
+                type="date"
+                value={takenOn}
+                onChange={(event) => {
+                  setTakenOn(event.target.value);
+                }}
+              />
+            )}
+          </Field>
         )}
         <Field label={texts.number}>
           {(props) => (

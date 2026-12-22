@@ -66,6 +66,9 @@ describe("tags and angles", () => {
       issuedOn: "2026-02-28",
     });
     expect(parsePatch({ issuedOn: null }, "p")).toEqual({ issuedOn: null });
+    expect(parsePatch({ takenOn: "2025-03-04" }, "p")).toEqual({
+      takenOn: "2025-03-04",
+    });
     expect(() => parsePatch({ tag: "Ön" }, "p")).toThrow(/p.tag/);
     expect(() => parsePatch({ angle: "a".repeat(41) }, "p")).toThrow(
       /p.angle: expected at most 40/

@@ -71,6 +71,7 @@ describe("tags and angles", () => {
       angle: "ön",
       number: "",
       issuedOn: null,
+      takenOn: null,
       registry: null,
     });
     store.createDocument({
@@ -99,6 +100,7 @@ describe("tags and angles", () => {
         angle: "sol ön",
         number: "R-14",
         issuedOn: "2026-11-01",
+        takenOn: "2025-03-04",
       },
     });
     expect(changed).toMatchObject({
@@ -106,6 +108,7 @@ describe("tags and angles", () => {
       angle: "sol ön",
       number: "R-14",
       issuedOn: "2026-11-01",
+      takenOn: "2025-03-04",
     });
     // The document number is searchable.
     expect(store.search({ text: "r 14" }).map((d) => d.id)).toEqual([front.id]);
@@ -131,6 +134,7 @@ describe("tags and angles", () => {
       angle: "sol ön",
       number: "R-14",
       issuedOn: "2026-11-01",
+      takenOn: "2025-03-04",
       registry: null,
     });
   });

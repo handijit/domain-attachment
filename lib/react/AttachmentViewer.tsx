@@ -30,6 +30,7 @@ import {
   SaveIcon,
 } from "./icons";
 import { ImageStage } from "./ImageStage";
+import { dayOfDocument } from "./document-day";
 import { usePreview } from "./usePreview";
 import type { Shown } from "./usePreview";
 
@@ -163,9 +164,8 @@ const AttachmentViewer = ({
   const showing = no ?? document.current.no;
   const writable = !document.locked && document.deletedAt === null;
 
-  /** The day a picture is of: the one written on it, else when it was taken or added. */
-  const dayOf = ({ current, issuedOn }: AttachmentDocument): string =>
-    formatDay(issuedOn ?? current.capturedAt ?? current.createdAt, zone);
+  const dayOf = (of: AttachmentDocument): string =>
+    formatDay(dayOfDocument(of, timeZone));
   const others =
     document.current.kind === "image"
       ? documents.filter(
@@ -335,14 +335,14 @@ const AttachmentViewer = ({
                 <dd>{`${String(version.width)} × ${String(version.height)}`}</dd>
               </>
             )}
-            <dt>{words.addedAt}</dt>
-            <dd>{formatDateTime(version.createdAt, zone)}</dd>
-            {version.capturedAt !== null && (
+            {version.kind === "image" && (
               <>
-                <dt>{words.capturedAt}</dt>
-                <dd>{formatDateTime(version.capturedAt, zone)}</dd>
+                <dt>{words.takenOn}</dt>
+                <dd>{dayOf(document)}</dd>
               </>
             )}
+            <dt>{words.addedAt}</dt>
+            <dd>{formatDateTime(version.createdAt, zone)}</dd>
             {document.note !== "" && (
               <>
                 <dt>{words.note}</dt>

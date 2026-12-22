@@ -50,6 +50,7 @@ const documentOf = (
   angle: "",
   number: "",
   issuedOn: null,
+  takenOn: null,
   registry: null,
   versionCount: 1,
   current: versionOf(),

@@ -30,7 +30,7 @@ import { ATTACHMENT_TABLES } from "./tables";
  *   `created_at` and `updated_at`, and `deleted_at` for the bin. It points at its owner with a
  *   polymorphic reference (`entity_type` `<short name>.<entity>`: `workorder.work_order`,
  *   `party.account`, `asset.asset`; `entity_id` a UUIDv7). It keeps a photo's `tag` and `angle`,
- *   a time-limited document's `number` and `issued_on`, the correspondence registry entry
+ *   the day a picture was taken (`taken_on`), a time-limited document's `number` and `issued_on`, the correspondence registry entry
  *   (`direction`, `registry_no`, `registry_on`, `cancelled_at`, `cancel_note`), the current
  *   version's number and file name (the folded `search` covers them) and `removed_versions`,
  *   the ids of the versions taken out of it (a JSON array).
@@ -119,7 +119,11 @@ CREATE INDEX attachment_version_file_idx ON attachment_version (file_hash);
  * Every step, in order: step `n` takes the tables from version `n - 1` to `n`. The tables are
  * one step: no file was made before 1.0.0.
  */
-const ATTACHMENT_SCHEMA_STEPS: readonly ModuleStep[] = [ATTACHMENT_SCHEMA_SQL];
+const ATTACHMENT_SCHEMA_STEPS: readonly ModuleStep[] = [
+  ATTACHMENT_SCHEMA_SQL,
+  // 1.12: the day a picture was taken, as somebody wrote it.
+  "ALTER TABLE attachment_document ADD COLUMN taken_on TEXT;",
+];
 
 /** The version this package's store expects. */
 const ATTACHMENT_SCHEMA_VERSION = ATTACHMENT_SCHEMA_STEPS.length;

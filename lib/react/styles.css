@@ -147,6 +147,13 @@
   margin-top: auto;
 }
 
+/* Over a picture of any colour. */
+.hd-attachment-card > [role="presentation"] button,
+.hd-attachment-card > button:last-child {
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-raised);
+}
+
 .hd-attachment-card > [role="presentation"],
 .hd-attachment-card > button:last-child {
   position: absolute;

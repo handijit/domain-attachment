@@ -12,7 +12,7 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import type { MenuItem } from "@handijitcom/ui";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type {
   ClipboardEvent,
   DragEvent,
@@ -28,6 +28,7 @@ import type {
 } from "@handijitcom/domain-attachment";
 
 import { AttachmentViewer } from "./AttachmentViewer";
+import { byDay, dayOfDocument } from "./document-day";
 import { DocumentEditDialog } from "./DocumentEditDialog";
 import type { DocumentCategory } from "./DocumentEditDialog";
 import { useAttachmentTexts } from "./AttachmentTextsProvider";
@@ -101,7 +102,14 @@ const AttachmentPanel = ({
     ...(onChange === undefined ? {} : { onChange }),
     fallbackError: words.unexpected,
   });
-  const { documents, notice } = attachments;
+  const { notice } = attachments;
+  const documents = useMemo(
+    () =>
+      attachments.documents === null
+        ? null
+        : byDay(attachments.documents, timeZone),
+    [attachments.documents, timeZone]
+  );
   const [dragging, setDragging] = useState(false);
   const zone = timeZone === undefined ? {} : { timeZone };
   const [viewing, setViewing] = useState<string | null>(null);
@@ -364,7 +372,7 @@ const AttachmentPanel = ({
                       ? texts.files.kinds[document.current.kind]
                       : labelOf(document.category),
                     formatBytes(document.current.size),
-                    formatDay(document.createdAt, zone),
+                    formatDay(dayOfDocument(document, timeZone)),
                   ].join(" · ")}
                 </span>
               </button>
@@ -508,6 +516,7 @@ const AttachmentPanel = ({
       {editing !== null && (
         <DocumentEditDialog
           document={editing}
+          {...zone}
           {...(categories === undefined ? {} : { categories })}
           onSave={(patch) =>
             attachments.mutate(() =>

@@ -67,7 +67,7 @@ const { ATTACHMENT_PANEL_TEXTS } = require("@handijitcom/domain-attachment/react
 const { createFakeImageCodec } = require("@handijitcom/domain-attachment/testing");
 
 if (ATTACHMENT_TEXTS.tags.intake !== "Kabul") throw new Error("CJS: the pure entry is broken");
-if (ATTACHMENT_SCHEMA_VERSION !== 1) throw new Error("CJS: the sqlite entry is broken");
+if (ATTACHMENT_SCHEMA_VERSION !== 2) throw new Error("CJS: the sqlite entry is broken");
 if (!backupAttachments({ directory: "files" }).isSafe("a".repeat(64) + ".pdf"))
   throw new Error("CJS: the node entry is broken");
 if (typeof pickFiles !== "function" || ATTACHMENT_PANEL_TEXTS.panel.add !== "Dosya ekle")

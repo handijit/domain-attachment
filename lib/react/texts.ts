@@ -73,7 +73,8 @@ type AttachmentPanelTexts = {
     size: string;
     pixels: string;
     addedAt: string;
-    capturedAt: string;
+    /** The day a picture was taken, written by a person or else by its camera. */
+    takenOn: string;
     note: string;
     versions: string;
     current: string;
@@ -89,6 +90,8 @@ type AttachmentPanelTexts = {
     note: string;
     number: string;
     issuedOn: string;
+    /** A picture's. */
+    takenOn: string;
     expiresOn: string;
     expiresHint: string;
     save: string;
@@ -181,7 +184,7 @@ const ATTACHMENT_PANEL_TEXTS: AttachmentPanelTexts = {
     size: "Boyut",
     pixels: "Çözünürlük",
     addedAt: "Eklenme",
-    capturedAt: "Çekim",
+    takenOn: "Çekim tarihi",
     note: "Not",
     versions: "Sürümler",
     current: "Kullanılan",
@@ -197,6 +200,7 @@ const ATTACHMENT_PANEL_TEXTS: AttachmentPanelTexts = {
     note: "Not",
     number: "Belge no",
     issuedOn: "Veriliş tarihi",
+    takenOn: "Çekim tarihi",
     expiresOn: "Son geçerlilik tarihi",
     expiresHint:
       "Ruhsat, sertifika gibi süreli belgeler için; boş bırakılabilir.",

@@ -64,8 +64,8 @@ describe("schema", () => {
     });
     expect(
       migrateAttachmentSchema(db, { transaction: (work) => work() })
-    ).toEqual({ from: 1, to: 1 });
-    expect(attachmentSchemaVersion(db)).toBe(1);
+    ).toEqual({ from: 2, to: 2 });
+    expect(attachmentSchemaVersion(db)).toBe(2);
     const tables = db
       .prepare(
         "SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name"

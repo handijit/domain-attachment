@@ -21,7 +21,7 @@ dialogs, and a React **panel and viewer** built from `@handijitcom/ui`.
   `attachment_version` (ledger: never changed or deleted) are declared with `defineTable` and
   written through data's record store and journal. A document's owner is a polymorphic
   reference `<short name>.<entity>` (`workorder.work_order`, `party.account`, `asset.asset`).
-  Adding, choosing or taking out a version moves the document's `version`. One schema step. No
+  Adding, choosing or taking out a version moves the document's `version`. Two schema steps. No
   sensitive column, no encryption (ORTAK §9).
 - **Refusals by the contract (§10).** `AttachmentError` is data's `ServiceError`: its `code` is
   `INVALID`, `NOT_FOUND`, `WRONG_STATUS`, `BLOCKED`, `LIMIT_REACHED` or `CONFLICT`, its
@@ -30,7 +30,7 @@ dialogs, and a React **panel and viewer** built from `@handijitcom/ui`.
 - **No dependencies.** Peers: `@handijitcom/app-kit`, `@handijitcom/data`, `@handijitcom/date`,
   `@handijitcom/tr`; `@handijitcom/ui` and `react` only for the `/react` entry.
 - **Six entries by process**, each built alone (ESM + CJS + types), each within a gzip budget.
-- **193 tests, 100 % statements, branches, functions and lines.**
+- **196 tests, 100 % statements, branches, functions and lines.**
 
 ## Contents
 
@@ -156,7 +156,7 @@ No entry imports Electron: the program passes `dialog`, `shell` and `nativeImage
 | Call                                                                                                                                                                                 | Does                                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | `putFile(file)`, `findFile(hash)`, `setThumbnail({ hash, thumbnail })`                                                                                                               | record a stored content (once, journaled for the sync); this computer's size, thumbnail and intake time are local columns |
-| `createDocument({ entity, file, title?, category?, note?, expiresOn?, tag?, angle?, number?, issuedOn?, registry?, maxDocuments? })`                                                 | a document with its first version; `registry` numbers it (`<year>/0001`) in the same write                                |
+| `createDocument({ entity, file, title?, category?, note?, expiresOn?, tag?, angle?, number?, issuedOn?, takenOn?, registry?, maxDocuments? })`                                       | a document with its first version; `registry` numbers it (`<year>/0001`) in the same write                                |
 | `addVersion`, `setCurrentVersion`, `deleteVersion`                                                                                                                                   | versions; a taken-out version's row stays and its number is never given again                                             |
 | `updateDocument({ …ref, patch })`, `setLocked`, `removeDocument`, `restoreDocument`                                                                                                  | edit, lock, the bin and back                                                                                              |
 | `getDocument`, `listDocuments({ entity, includeDeleted?, tag? })`, `listVersions`, `findByContent`, `countDocuments`, `search`, `pageDocuments`, `listExpiring`, `documentsWithFile` | reads                                                                                                                     |

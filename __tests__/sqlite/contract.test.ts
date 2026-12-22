@@ -135,8 +135,8 @@ describe("the data contract's evidence", () => {
   test("migrates an empty database to the module's tables, once", () => {
     const db = new DatabaseSync(":memory:");
     migrateDataTables(db);
-    expect(migrateAttachmentSchema(db)).toEqual({ from: 0, to: 1 });
-    expect(migrateAttachmentSchema(db)).toEqual({ from: 1, to: 1 });
+    expect(migrateAttachmentSchema(db)).toEqual({ from: 0, to: 2 });
+    expect(migrateAttachmentSchema(db)).toEqual({ from: 2, to: 2 });
   });
 
   test("round trip of files, documents and versions between two files through a sync package's apply and merge", () => {

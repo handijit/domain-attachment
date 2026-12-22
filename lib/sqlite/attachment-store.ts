@@ -112,6 +112,7 @@ type DocumentRow = VersionRow & {
   angle: string;
   number: string;
   issued_on: string | null;
+  taken_on: string | null;
   direction: RegistryDirection | null;
   registry_no: string | null;
   registry_on: string | null;
@@ -144,7 +145,7 @@ const KEPT = (alias: string): string =>
 
 const DOCUMENT_SELECT = `
 SELECT d.id, d.version, d.entity_type, d.entity_id, d.title, d.category, d.note, d.locked,
-  d.expires_on, d.tag, d.angle, d.number, d.issued_on, d.direction, d.registry_no,
+  d.expires_on, d.tag, d.angle, d.number, d.issued_on, d.taken_on, d.direction, d.registry_no,
   d.registry_on, d.cancelled_at, d.cancel_note, d.created_at, d.updated_at, d.created_by,
   d.deleted_at,
   (SELECT COUNT(*) FROM attachment_version c WHERE c.document_id = d.id AND ${KEPT("c")})
@@ -177,6 +178,7 @@ type DocumentFields = {
   angle: string;
   number: string;
   issuedOn: string | null;
+  takenOn: string | null;
 };
 
 const toVersion = (row: VersionRow): AttachmentVersion => ({
@@ -214,6 +216,7 @@ const toDocument = (row: DocumentRow): AttachmentDocument => ({
   angle: row.angle,
   number: row.number,
   issuedOn: row.issued_on,
+  takenOn: row.taken_on,
   registry:
     row.direction === null
       ? null
@@ -540,6 +543,7 @@ const createAttachmentStore = (
       angle: fields.angle,
       number: fields.number,
       issued_on: fields.issuedOn,
+      taken_on: fields.takenOn,
       ...entry,
       cancel_note: "",
       current_no: 1,
@@ -714,6 +718,7 @@ const createAttachmentStore = (
         max: MAX_NUMBER,
       }),
       issuedOn: parseDay(input.issuedOn ?? null, "createDocument.issuedOn"),
+      takenOn: parseDay(input.takenOn ?? null, "createDocument.takenOn"),
     };
     const registry = readRegistry(input.registry, "createDocument.registry");
     const limit = input.maxDocuments ?? 0;
@@ -826,6 +831,7 @@ const createAttachmentStore = (
         ...(patch.angle === undefined ? {} : { angle: patch.angle }),
         ...(patch.number === undefined ? {} : { number: patch.number }),
         ...(patch.issuedOn === undefined ? {} : { issued_on: patch.issuedOn }),
+        ...(patch.takenOn === undefined ? {} : { taken_on: patch.takenOn }),
       });
       return requireDocument(ref.documentId);
     });
@@ -969,6 +975,7 @@ const createAttachmentStore = (
               angle: source.angle,
               number: source.number,
               issuedOn: source.issuedOn,
+              takenOn: source.takenOn,
             },
             {
               hash: source.current.hash,

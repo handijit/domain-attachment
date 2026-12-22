@@ -72,10 +72,11 @@ const document = defineTable({
     file_name: { type: "text", specName: "dosya_adi" },
     removed_versions: { type: "json", specName: "kaldirilan_surumler" },
     created_by: { type: "text", nullable: true, specName: "olusturan" },
+    taken_on: { type: "date", nullable: true, specName: "cekim_tarihi" },
   },
   search: ["title", "category", "note", "file_name", "number", "registry_no"],
   description:
-    "A document attached to a record (`entity_type`, `entity_id`): title, type, note, lock, expiry day, tag and angle, its own number and issue day, its correspondence registry entry (direction, number, day, cancellation), the current version's number and file name, and the ids of the versions the user took out of it (a JSON array; the version rows stay).",
+    "A document attached to a record (`entity_type`, `entity_id`): title, type, note, lock, expiry day, tag and angle, its own number and issue day, the day a picture was taken, its correspondence registry entry (direction, number, day, cancellation), the current version's number and file name, and the ids of the versions the user took out of it (a JSON array; the version rows stay).",
 });
 
 const version = defineTable({

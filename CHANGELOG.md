@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-23
+
+### Added
+
+- A picture has a "Çekim tarihi" (`takenOn`, schema step 2: a column that may be empty): the edit window shows the
+  day its camera wrote or the day it was added until somebody corrects it. The cards, the viewer and the picture
+  beside show it, and the panel lists the newest first by it. "Veriliş tarihi" stays a field of its own: a
+  photographed certificate has both.
+
+### Fixed
+
+- A card's "…" button is seen over a picture of any colour, and the type list in the edit window has its name over it.
+
 ## [1.11.0] - 2026-12-22
 
 ### Added

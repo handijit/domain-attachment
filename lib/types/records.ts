@@ -68,6 +68,7 @@ type NewDocument = {
   angle?: string;
   number?: string;
   issuedOn?: string | null;
+  takenOn?: string | null;
   /** Makes the document an entry of the correspondence registry, numbered in the same write. */
   registry?: NewRegistryEntry;
   file: NewVersion;

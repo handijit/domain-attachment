@@ -242,6 +242,7 @@ const createMemoryAttachmentApi = ({
         ...labels,
         number: "",
         issuedOn: null,
+        takenOn: null,
         registry: null,
         versionCount: 1,
         current: version,

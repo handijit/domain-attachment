@@ -121,6 +121,11 @@ type AttachmentDocument = {
   number: string;
   /** The day a time-limited document was issued, `YYYY-MM-DD`; or null. */
   issuedOn: string | null;
+  /**
+   * The day a picture was taken as somebody wrote it, `YYYY-MM-DD`; null while nobody did (its day is then
+   * its file's `capturedAt`, or the day it was added).
+   */
+  takenOn: string | null;
   /** Its correspondence registry entry, or null for a document that is not one. */
   registry: RegistryEntry | null;
   versionCount: number;
@@ -150,6 +155,7 @@ type DocumentPatch = {
   angle?: string;
   number?: string;
   issuedOn?: string | null;
+  takenOn?: string | null;
 };
 
 /** A document named for a change: its id and the version the caller read (optimistic lock). */
