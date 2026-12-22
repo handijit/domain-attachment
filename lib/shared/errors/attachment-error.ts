@@ -34,6 +34,7 @@ const REFUSAL_CODES: Readonly<Record<AttachmentRefusal, AttachmentErrorCode>> =
     emptyFile: "INVALID",
     typeNotAllowed: "INVALID",
     blockedType: "INVALID",
+    openBlocked: "BLOCKED",
     unreadable: "INVALID",
     tooMany: "LIMIT_REACHED",
     notFound: "NOT_FOUND",

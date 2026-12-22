@@ -30,7 +30,7 @@ dialogs, and a React **panel and viewer** built from `@handijitcom/ui`.
 - **No dependencies.** Peers: `@handijitcom/app-kit`, `@handijitcom/data`, `@handijitcom/date`,
   `@handijitcom/tr`; `@handijitcom/ui` and `react` only for the `/react` entry.
 - **Six entries by process**, each built alone (ESM + CJS + types), each within a gzip budget.
-- **161 tests, 100 % statements, branches, functions and lines.**
+- **178 tests, 100 % statements, branches, functions and lines.**
 
 ## Contents
 
@@ -191,7 +191,7 @@ a printed document); `archiveEDocument` (an e-document's XML and PDF, locked); `
 
 ### The page (`/react`)
 
-`<AttachmentPanel api entity categories? defaultCategory? title? timeZone? today? onChange? />`:
+`<AttachmentPanel api entity categories? defaultCategory? title? timeZone? today? onChange? hasOpenButton? />`:
 cards with thumbnails, add by dialog, drag and drop, paste and the scan inbox, the viewer (zoom,
 turn, ← →, versions), editing, new versions, locking, saving a copy, Delete with undo. Inside
 app-kit's `ReadOnlyProvider` every write is greyed with the reason; viewing stays open. Words:
@@ -211,6 +211,7 @@ app-kit's `ReadOnlyProvider` every write is greyed with the reason; viewing stay
 | `tooLarge`, `emptyFile`, `typeNotAllowed`, `blockedType`, `unreadable` | `INVALID`       | a file the limits, the type rules or the disk refuse                               |
 | `tooMany`                                                              | `LIMIT_REACHED` | the record holds `maxDocumentsPerEntity` documents                                 |
 | `notFound`, `fileMissing`, `openFailed`, `noScanInbox`                 | `NOT_FOUND`     | no such document, its stored file is gone, no program opens it, no scan folder set |
+| `openBlocked`                                                          | `BLOCKED`       | the file's type runs code: it is never opened from the program                     |
 | `locked`, `deleted`                                                    | `WRONG_STATUS`  | a locked document, or one in the bin                                               |
 | `currentVersion`                                                       | `BLOCKED`       | the version in use cannot be taken out                                             |
 | `registryNoTaken`                                                      | `CONFLICT`      | the announced registry number was given meanwhile (`details.expectedNo`, `nextNo`) |

@@ -6,6 +6,22 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-22
+
+### Added
+
+- `AttachmentService.list` says which documents cannot be opened: `AttachmentDocument.fileProblem`, main's
+  sentence, when the current version's file is not in the files folder. The panel marks such a card
+  ("Dosyası yok"), shows the sentence and greys opening and saving it.
+- `AttachmentPanel`'s `hasOpenButton`: an "Aç" button on the card of every file that is not an image.
+  Default false: the menu opens it, as before.
+
+### Fixed
+
+- `openCopy` refuses a type that runs code (`openBlocked`), not only when it is attached: a record may
+  come from a restored backup.
+- The panel's read-only sentence spoke of a subscription; it now says to contact Han Dijit.
+
 ## [1.5.0] - 2026-12-22
 
 ### Added

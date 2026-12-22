@@ -132,6 +132,12 @@ type AttachmentDocument = {
   createdBy: string | null;
   /** When it was moved to the bin (undo restores it); null while it is in use. */
   deletedAt: string | null;
+  /**
+   * Why the current version cannot be opened: its file is not in the files folder (a sentence for
+   * the user). Only main's `AttachmentService.list` looks at the folder; left out when the file is
+   * there, and by the records.
+   */
+  fileProblem?: string;
 };
 
 /** The fields of a document a user edits. A field left out stays as it is. */

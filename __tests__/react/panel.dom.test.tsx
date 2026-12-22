@@ -115,6 +115,45 @@ describe("AttachmentPanel", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("should open a file that is not an image from its card, and mark one whose file is gone", async () => {
+    const api = createMemoryAttachmentApi();
+    const [ruhsat] = await seed(api);
+    const id = (ruhsat as AttachmentDocument).id;
+    const view = render(<AttachmentPanel api={api} entity={order} />);
+    await flush();
+    // Only the menu opens it unless the program asks for the button.
+    expect(screen.queryByRole("button", { name: /^Aç/ })).toBeNull();
+    view.rerender(<AttachmentPanel api={api} entity={order} hasOpenButton />);
+    const open = screen.getAllByRole("button", { name: /^Aç/ });
+    expect(open.map((each) => each.getAttribute("aria-label"))).toEqual([
+      T.openNamed("Ruhsat"),
+    ]);
+    fireEvent.click(open[0] as HTMLElement);
+    await flush();
+    expect(api.opened).toEqual([id]);
+    expect(await violationsInBothThemes()).toEqual([]);
+    view.unmount();
+
+    const list = api.list;
+    vi.spyOn(api, "list").mockImplementation(async (of) =>
+      (await list(of)).map((document) =>
+        document.id === id
+          ? { ...document, fileProblem: "Dosya bulunamadı." }
+          : document
+      )
+    );
+    render(<AttachmentPanel api={api} entity={order} hasOpenButton />);
+    await flush();
+    expect(screen.getByText(T.fileMissing)).toBeTruthy();
+    expect(screen.getByText("Dosya bulunamadı.")).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: T.openNamed("Ruhsat"),
+      }).disabled
+    ).toBe(true);
+    expect(await violationsInBothThemes()).toEqual([]);
+  });
+
   test("should offer to retry a list that failed to load, in the program's words", async () => {
     const api = createMemoryAttachmentApi();
     const list = vi

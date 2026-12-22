@@ -38,6 +38,7 @@ type AttachmentRefusal =
   | "unreadable"
   | "fileMissing"
   | "openFailed"
+  | "openBlocked"
   | "noScanInbox"
   | "registryNoTaken";
 

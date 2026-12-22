@@ -23,6 +23,7 @@ type AttachmentTexts = {
     unreadable: (fileName: string) => string;
     fileMissing: string;
     openFailed: string;
+    openBlocked: (fileName: string) => string;
     noScanInbox: string;
     /** The number announced for a new registry entry was given to another one meanwhile. */
     registryNoTaken: (no: string) => string;
@@ -68,6 +69,8 @@ const ATTACHMENT_TEXTS: AttachmentTexts = {
       "Belgenin dosyası belgeler klasöründe bulunamadı. Son yedeği geri yükleyerek kurtarabilirsiniz.",
     openFailed:
       "Belge açılamadı; bu türü açacak bir program bulunamadı. “Farklı kaydet” ile bir klasöre kaydedip oradan açabilirsiniz.",
+    openBlocked: (fileName) =>
+      `“${fileName}” çalıştırılabilir bir dosya; güvenliğiniz için programdan açılmaz.`,
     noScanInbox:
       "Tarayıcı klasörü ayarlanmamış. Ayarlar'dan tarayıcınızın kaydettiği klasörü seçin.",
     registryNoTaken: (no) =>

@@ -10,7 +10,11 @@ import { join } from "node:path";
 
 import { describe, expect, test, vi } from "vitest";
 
-import { E_DOCUMENT_CATEGORY, isAttachmentError } from "../../lib/index";
+import {
+  ATTACHMENT_TEXTS,
+  E_DOCUMENT_CATEGORY,
+  isAttachmentError,
+} from "../../lib/index";
 import type {
   AttachmentDocument,
   AttachOutcome,
@@ -472,6 +476,49 @@ describe("previews and copies", () => {
     writeFileSync(join(root, "open", "dosya"), "x");
     expect(await service.clearOpenCopies()).toBe(1);
     expect(readdirSync(join(root, "open"))).toEqual(["dosya"]);
+  });
+});
+
+describe("a file that cannot be opened", () => {
+  test("should say in the list that a document's file is gone, and refuse to open it", async () => {
+    const { service, files } = serviceSetup();
+    const [kept, lost] = await service.attachBytes({
+      entity: order,
+      files: [
+        { name: "Ruhsat.pdf", bytes: pdf(1) },
+        { name: "Sozlesme.pdf", bytes: pdf(2) },
+      ],
+    });
+    await files.remove(added(lost).current.storedName);
+    const list = await service.list(order);
+    const sentence = ATTACHMENT_TEXTS.errors.fileMissing;
+    expect(
+      Object.fromEntries(list.map((each) => [each.id, each.fileProblem]))
+    ).toEqual({ [added(kept).id]: undefined, [added(lost).id]: sentence });
+    await expect(
+      service.openCopy({ documentId: added(lost).id })
+    ).rejects.toMatchObject({
+      message: sentence,
+      details: { reason: "fileMissing" },
+    });
+  });
+
+  test("should never open a type that runs code, whatever the record says", async () => {
+    const { service, db, root } = serviceSetup();
+    const [outcome] = await service.attachBytes({
+      entity: order,
+      files: [{ name: "not.txt", bytes: text("not") }],
+    });
+    // A record written by hand or restored from a doctored backup.
+    db.prepare("UPDATE attachment_file SET extension = 'exe'").run();
+    await expect(
+      service.openCopy({ documentId: added(outcome).id })
+    ).rejects.toMatchObject({
+      code: "BLOCKED",
+      message: ATTACHMENT_TEXTS.errors.openBlocked("not.exe"),
+      details: { reason: "openBlocked" },
+    });
+    expect(existsSync(join(root, "open"))).toBe(false);
   });
 });
 

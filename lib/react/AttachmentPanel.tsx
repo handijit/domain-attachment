@@ -52,6 +52,8 @@ type AttachmentPanelProps = {
   today?: string;
   /** Called with the documents after every load (to refresh a count elsewhere). */
   onChange?: (documents: AttachmentDocument[]) => void;
+  /** Whether the card of a file that is not an image has an "Aç" button. Default false: the menu's. */
+  hasOpenButton?: boolean;
   testId?: string;
 };
 
@@ -78,6 +80,7 @@ const AttachmentPanel = ({
   timeZone,
   today = todayIso(undefined, timeZone),
   onChange,
+  hasOpenButton = false,
   testId = "attachment-panel",
 }: AttachmentPanelProps): ReactElement => {
   const texts = useAttachmentTexts();
@@ -138,12 +141,15 @@ const AttachmentPanel = ({
       {
         id: "open",
         label: words.openExternal,
-        onSelect: () =>
-          void attachments.mutate(() => api.open({ documentId: document.id })),
+        isDisabled: document.fileProblem !== undefined,
+        onSelect: () => {
+          openFile(document);
+        },
       },
       {
         id: "save",
         label: words.saveAs,
+        isDisabled: document.fileProblem !== undefined,
         onSelect: () =>
           void attachments.mutate(() =>
             api.saveAs({ documentId: document.id })
@@ -192,6 +198,9 @@ const AttachmentPanel = ({
       },
     ];
   };
+
+  const openFile = (document: AttachmentDocument): void =>
+    void attachments.mutate(() => api.open({ documentId: document.id }));
 
   const onCardKey = (
     event: KeyboardEvent<HTMLElement>,
@@ -341,6 +350,9 @@ const AttachmentPanel = ({
                 </span>
               </button>
               <span className="hd-attachment-card__badges">
+                {document.fileProblem !== undefined && (
+                  <Badge tone="danger">{words.fileMissing}</Badge>
+                )}
                 {document.locked && (
                   <Badge tone="neutral" icon={<LockIcon />}>
                     {words.locked}
@@ -359,6 +371,25 @@ const AttachmentPanel = ({
                   </Badge>
                 )}
               </span>
+              {document.fileProblem !== undefined && (
+                <p className="hd-attachment-card__problem">
+                  {document.fileProblem}
+                </p>
+              )}
+              {hasOpenButton && document.current.kind !== "image" && (
+                <span className="hd-attachment-card__action">
+                  <Button
+                    variant={UIVariant.SECONDARY}
+                    aria-label={words.openNamed(document.title)}
+                    disabled={document.fileProblem !== undefined}
+                    onClick={() => {
+                      openFile(document);
+                    }}
+                  >
+                    {words.open}
+                  </Button>
+                </span>
+              )}
               <Menu
                 label={words.actions(document.title)}
                 items={menuOf(document)}

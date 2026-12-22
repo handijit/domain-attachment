@@ -19,6 +19,9 @@ type AttachmentPanelTexts = {
     actions: (title: string) => string;
     view: string;
     openExternal: string;
+    open: string;
+    openNamed: (title: string) => string;
+    fileMissing: string;
     saveAs: string;
     edit: string;
     newVersion: string;
@@ -104,6 +107,9 @@ const ATTACHMENT_PANEL_TEXTS: AttachmentPanelTexts = {
     actions: (title) => `“${title}” için işlemler`,
     view: "Görüntüle",
     openExternal: "Varsayılan programda aç",
+    open: "Aç",
+    openNamed: (title) => `Aç: ${title}`,
+    fileMissing: "Dosyası yok",
     saveAs: "Farklı kaydet",
     edit: "Düzenle",
     newVersion: "Yeni sürüm yükle",
@@ -124,7 +130,7 @@ const ATTACHMENT_PANEL_TEXTS: AttachmentPanelTexts = {
     expires: (day) => `Son geçerlilik ${day}`,
     expired: "Süresi doldu",
     readOnlyDrop:
-      "Program salt okunur kipte; belge eklemek için aboneliğinizi yenileyin.",
+      "Program salt okunur kipte; belge eklemek için Han Dijit ile iletişime geçin.",
     busy: "Ekleniyor…",
     failed: "İşlem tamamlanamadı",
     unexpected:

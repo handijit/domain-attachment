@@ -13,10 +13,12 @@ import { basename, join } from "node:path";
 import { formatBytes, mergeTexts } from "@handijitcom/app-kit";
 import { isServiceError } from "@handijitcom/data";
 import {
+  BLOCKED_EXTENSIONS,
   ATTACHMENT_TEXTS,
   attachmentError,
   refusalOf,
   E_DOCUMENT_CATEGORY,
+  extensionOf,
   isContentHash,
   looksLikePdf,
   looksLikeXml,
@@ -853,7 +855,13 @@ const createAttachmentService = ({
       }),
 
     list: async (entity: EntityRef): Promise<AttachmentDocument[]> =>
-      records.listDocuments({ entity }),
+      Promise.all(
+        (await records.listDocuments({ entity })).map(async (document) =>
+          (await files.has(document.current.storedName))
+            ? document
+            : { ...document, fileProblem: errors.fileMissing }
+        )
+      ),
     versions: async (documentId: string): Promise<AttachmentVersion[]> =>
       records.listVersions(documentId),
     get: async (documentId: string): Promise<AttachmentDocument | null> =>
@@ -922,14 +930,23 @@ const createAttachmentService = ({
 
     /**
      * A read-only copy of a version under its title, for `shell.openPath`: the stored file is
-     * never handed out, so a program that saves over what it opened cannot change it.
+     * never handed out, so a program that saves over what it opened cannot change it. A type that
+     * runs code is refused here too, not only when it is attached: a record may come from a
+     * restored backup or an import.
      */
     openCopy: async (ref: VersionRef): Promise<string> => {
       const { document, version } = await versionOf(ref);
+      const name = outsideName(document, version);
+      if (
+        [version.storedName, name].some((each) =>
+          BLOCKED_EXTENSIONS.has(extensionOf(each))
+        )
+      )
+        throw attachmentError(errors.openBlocked(name), "openBlocked");
       await requirePresent(version.storedName);
       const folder = join(openDirectory, randomUUID());
       await mkdir(folder, { recursive: true });
-      const target = join(folder, outsideName(document, version));
+      const target = join(folder, name);
       await files.copyTo(version.storedName, target);
       await chmod(target, 0o444);
       return target;
