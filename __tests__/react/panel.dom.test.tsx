@@ -154,6 +154,29 @@ describe("AttachmentPanel", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("should mark the buttons that open a window of the operating system", async () => {
+    const api = createMemoryAttachmentApi();
+    await seed(api);
+    render(<AttachmentPanel api={api} entity={order} hasOpenButton />);
+    await flush();
+    const native = (): string[] =>
+      [...document.querySelectorAll("button[data-qa-native]")].map(
+        (each) => each.getAttribute("aria-label") ?? each.textContent ?? ""
+      );
+    expect(native()).toEqual([T.add, T.openNamed("Ruhsat")]);
+    fireEvent.click(
+      screen.getAllByTestId(/^attachment-card-/)[0] as HTMLElement
+    );
+    await flush();
+    expect(native()).toEqual(
+      expect.arrayContaining([
+        T.saveAs,
+        T.openExternal,
+        ATTACHMENT_PANEL_TEXTS.viewer.newVersion,
+      ])
+    );
+  });
+
   test("should offer to retry a list that failed to load, in the program's words", async () => {
     const api = createMemoryAttachmentApi();
     const list = vi

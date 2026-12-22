@@ -382,6 +382,7 @@ const AttachmentPanel = ({
                     variant={UIVariant.SECONDARY}
                     aria-label={words.openNamed(document.title)}
                     disabled={document.fileProblem !== undefined}
+                    data-qa-native=""
                     onClick={() => {
                       openFile(document);
                     }}
@@ -451,6 +452,7 @@ const AttachmentPanel = ({
           variant={UIVariant.PRIMARY}
           startIcon={<PaperclipIcon />}
           disabled={attachments.busy}
+          data-qa-native=""
           onClick={() =>
             void attachments.attach(() => api.pick({ entity, ...extras }))
           }

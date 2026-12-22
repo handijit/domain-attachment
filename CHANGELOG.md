@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-22
+
+### Fixed
+
+- The buttons whose effect is the operating system's (add a file, open, save a copy, a new version) carry ui's
+  `data-qa-native` mark, so `@handijitcom/qa` does not press them and wait on a native window.
+
 ## [1.7.0] - 2026-12-22
 
 ### Added

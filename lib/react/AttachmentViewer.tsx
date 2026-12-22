@@ -257,6 +257,7 @@ const AttachmentViewer = ({
           <Button
             variant={UIVariant.SECONDARY}
             startIcon={<SaveIcon />}
+            data-qa-native=""
             onClick={() =>
               void run(
                 () => api.saveAs({ documentId: document.id, no: showing }),
@@ -269,6 +270,7 @@ const AttachmentViewer = ({
           <Button
             variant={UIVariant.PRIMARY}
             startIcon={<ExternalIcon />}
+            data-qa-native=""
             onClick={() =>
               void run(
                 () => api.open({ documentId: document.id, no: showing }),
@@ -415,6 +417,7 @@ const AttachmentViewer = ({
           <WriteButton
             variant={UIVariant.SECONDARY}
             disabled={!writable}
+            data-qa-native=""
             onClick={() =>
               void run(async () => {
                 const outcome = await api.pickVersion({
