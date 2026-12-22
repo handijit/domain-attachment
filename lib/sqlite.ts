@@ -15,4 +15,5 @@ export {
   migrateAttachmentSchema,
 } from "./sqlite/schema";
 export type { MigrateAttachmentOptions } from "./sqlite/schema";
+export type { SubjectMove, SubjectMover } from "./sqlite/subject-move";
 export { ATTACHMENT_TABLES } from "./sqlite/tables";

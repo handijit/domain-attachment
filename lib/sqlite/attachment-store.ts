@@ -62,6 +62,8 @@ import type {
 
 import { attachmentFileNames } from "./attachment-file-names";
 import { ATTACHMENT_TABLES } from "./tables";
+import { createSubjectMover } from "./subject-move";
+import type { SubjectMover } from "./subject-move";
 
 type AttachmentStoreOptions = {
   /** The program's words for the refusals a user may read (app-kit's `TextOverrides`). */
@@ -259,7 +261,7 @@ const pixels = (value: unknown, where: string): number | null => {
 const createAttachmentStore = (
   context: DataContext,
   { texts: overrides }: AttachmentStoreOptions = {}
-): AttachmentStore => {
+): AttachmentStore & SubjectMover => {
   const texts = mergeTexts(ATTACHMENT_TEXTS, overrides).errors;
   const { db, transaction } = context;
   const documents = createStore(context, ATTACHMENT_TABLES.document);
@@ -1324,6 +1326,7 @@ const createAttachmentStore = (
   };
 
   return {
+    ...createSubjectMover(context),
     putFile,
     findFile,
     setThumbnail,

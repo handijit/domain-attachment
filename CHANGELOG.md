@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
+### Added
+
+- `moveSubject(type, fromId, toId, reason?)`: when two cards become one, moves the documents
+  attached to the card inside the merge's transaction (`SubjectMover`, `SubjectMove`).
+
 ## [1.3.4] - 2026-12-19
 
 ### Changed

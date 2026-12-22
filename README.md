@@ -38,7 +38,7 @@ dialogs, and a React **panel and viewer** built from `@handijitcom/ui`.
 - [When to use it](#when-to-use-it) · [Entries](#entries)
 - [API reference](#api-reference) · [Refusals](#refusals) · [Tables](#tables)
 - [Semantics](#semantics) · [Bundle size](#bundle-size) · [TypeScript](#typescript)
-- [Migrating](#migrating-from-handijitdomain-attachment) · [Contributing](#contributing) ·
+- [Merged cards](#merged-cards) · [Migrating](#migrating-from-handijitdomain-attachment) · [Contributing](#contributing) ·
   [Releasing](#releasing) · [License](#license)
 
 ## Requirements
@@ -272,6 +272,25 @@ form over the data process.
 | codes `TOO_LARGE`, `TOO_MANY`, `LOCKED`, `CURRENT_VERSION`, `REGISTRY_NO_TAKEN` …                                     | the contract's codes with `details.reason` ([Refusals](#refusals)); a rejected outcome carries `reason`                           |
 | `exportFolders`, `DOKUMAN_TEXTS.folder` (customer document folder)                                                    | removed (not in the engines' scope)                                                                                               |
 | `@handijit/ui` 2                                                                                                      | `@handijitcom/ui` 3                                                                                                               |
+
+## Merged cards
+
+When two cards become one, `moveSubject(type, fromId, toId, reason?)` moves the documents attached
+to the card. Call it from domain-party's hooks, inside the merge's transaction; a merge refused
+later takes everything back.
+
+```ts
+const party = createPartyStore(data, {
+  onContactMerge: (from, to) => {
+    store.moveSubject("party.contact", from, to);
+  },
+  onAccountMerge: (from, to) => {
+    store.moveSubject("party.account", from, to);
+  },
+});
+```
+
+It answers `{ moved, merged }`; each moved row is journaled and keeps its version.
 
 ## Contributing
 
