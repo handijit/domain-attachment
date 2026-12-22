@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-22
+
+### Added
+
+- `ATTACHMENT_MODULE` names its files itself (`files`, engine-kit 2.5): an engine that declares the module has
+  its attachments in every backup without passing `attachments`. Each file carries the name the user added it by,
+  so a backup without it says which one is missing; a thumbnail is derived and never counts as missing.
+- `attachmentFiles(db)`: the same list for a data host without engine-kit.
+
+### Changed
+
+- `@handijitcom/data` 2.11 or later.
+
 ## [1.6.0] - 2026-12-22
 
 ### Added

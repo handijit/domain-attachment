@@ -30,7 +30,7 @@ dialogs, and a React **panel and viewer** built from `@handijitcom/ui`.
 - **No dependencies.** Peers: `@handijitcom/app-kit`, `@handijitcom/data`, `@handijitcom/date`,
   `@handijitcom/tr`; `@handijitcom/ui` and `react` only for the `/react` entry.
 - **Six entries by process**, each built alone (ESM + CJS + types), each within a gzip budget.
-- **178 tests, 100 % statements, branches, functions and lines.**
+- **179 tests, 100 % statements, branches, functions and lines.**
 
 ## Contents
 
@@ -80,7 +80,7 @@ const host = createDataHost({
       ),
     },
   }),
-  attachments: (db) => attachmentFileNames(db.raw),
+  attachments: (db) => attachmentFiles(db.raw),
   isSafeAttachment: isAttachmentFileName,
   summarize: () => ({}),
   emptySummary: {},
@@ -138,7 +138,7 @@ logo: data's `isSafeAttachmentName`) or for printed output (the `outputs` module
 | Entry                            | Runs in                             | Holds                                                                                                                                                                                                                                            | Peers it needs          |
 | -------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
 | `@handijitcom/domain-attachment` | every process                       | types, texts, `AttachmentError`, file types, safe and stored names, limits, input checks, tags and pairs, required documents, snippets, EXIF dates, the records over the data process, the page's client and main's dispatcher, `attachmentRows` | app-kit, data, date, tr |
-| `/sqlite`                        | the data process                    | `ATTACHMENT_TABLES`, `ATTACHMENT_SCHEMA_SQL`, `migrateAttachmentSchema`, `createAttachmentStore`, `attachmentFileNames`                                                                                                                          | data                    |
+| `/sqlite`                        | the data process                    | `ATTACHMENT_TABLES`, `ATTACHMENT_SCHEMA_SQL`, `migrateAttachmentSchema`, `createAttachmentStore`, `attachmentFiles`, `attachmentFileNames`                                                                                                       | data                    |
 | `/node`                          | main                                | `createFileStore`, `createAttachmentService`, `createScanInbox`, `copyStoredFiles`, `relocateFilesFolder`, `backupAttachments`                                                                                                                   | data                    |
 | `/electron`                      | main (Electron's modules passed in) | `pickFiles`, `chooseSavePath`, `chooseFolder`, `createNativeImageCodec`, `createAttachmentPageService`                                                                                                                                           | —                       |
 | `/react`                         | the renderer                        | `AttachmentPanel`, `AttachmentViewer`, `DocumentEditDialog`, `ScanInboxDialog`, `useAttachments`, `AttachmentTextsProvider`, `ATTACHMENT_PANEL_TEXTS`                                                                                            | ui, react               |

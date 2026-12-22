@@ -10,6 +10,7 @@ import type {
   Transaction,
 } from "@handijitcom/data/sqlite";
 
+import { attachmentFiles } from "./attachment-file-names";
 import { ATTACHMENT_TABLES } from "./tables";
 
 /**
@@ -154,7 +155,7 @@ const attachmentSchemaVersion = (db: SqlConnection): number =>
  * The module as an engine's migration chain takes it (`@handijitcom/engine-kit`'s
  * `defineEngineModule`, ORTAK §8): every engine declares it from here, so its name, layer, tables
  * and steps never drift between engines. It references no other module's tables (`after` is
- * empty).
+ * empty). `files` gives the attachments to every backup (engine-kit 2.5).
  */
 const ATTACHMENT_MODULE = Object.freeze({
   name: "attachment",
@@ -162,6 +163,7 @@ const ATTACHMENT_MODULE = Object.freeze({
   tables: Object.freeze(Object.values(ATTACHMENT_TABLES)),
   steps: ATTACHMENT_SCHEMA_STEPS,
   after: Object.freeze([]),
+  files: attachmentFiles,
 } as const);
 
 export type { MigrateAttachmentOptions };

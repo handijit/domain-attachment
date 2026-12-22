@@ -1,13 +1,15 @@
+import type { AttachmentRef } from "@handijitcom/data";
 import type { SqlConnection } from "@handijitcom/data/sqlite";
 import { isAttachmentFileName } from "@handijitcom/domain-attachment";
 
 /**
- * The stored names a database refers to (files and thumbnails), for `@handijitcom/data`'s data
- * host: `attachments: (db) => [...programImages(db), ...attachmentFileNames(db.raw)]`. The host
- * reads it from a backup's copy as well, so a database without the module's tables (made
- * before the program used it) answers [] instead of throwing.
+ * The files a database refers to, as `@handijitcom/data`'s data host takes them: each file with the
+ * name the user added it by (its first version's), so a backup without it can say which one is missing, and its
+ * thumbnail as derived (it is drawn again). `ATTACHMENT_MODULE` gives them to every backup of an
+ * engine by itself. A database without the module's tables (a backup's copy made before the program
+ * used it) answers [].
  */
-const attachmentFileNames = (db: SqlConnection): string[] => {
+const attachmentFiles = (db: SqlConnection): AttachmentRef[] => {
   const present = db
     .prepare(
       "SELECT 1 AS found FROM sqlite_schema WHERE type = 'table' AND name = 'attachment_file'"
@@ -17,16 +19,35 @@ const attachmentFileNames = (db: SqlConnection): string[] => {
   return (
     db
       .prepare(
-        "SELECT stored_name, thumbnail FROM attachment_file ORDER BY hash"
+        `SELECT f.stored_name, f.thumbnail, (
+           SELECT v.file_name FROM attachment_version v WHERE v.file_hash = f.hash
+           ORDER BY v.created_at, v.id LIMIT 1
+         ) AS label
+         FROM attachment_file f ORDER BY f.hash`
       )
-      .all() as { stored_name: string; thumbnail: string | null }[]
+      .all() as {
+      stored_name: string;
+      thumbnail: string | null;
+      label: string | null;
+    }[]
   )
-    .flatMap((row) =>
-      row.thumbnail === null
-        ? [row.stored_name]
-        : [row.stored_name, row.thumbnail]
-    )
-    .filter(isAttachmentFileName);
+    .flatMap((row): AttachmentRef[] => [
+      {
+        name: row.stored_name,
+        ...(row.label === null ? {} : { label: row.label }),
+      },
+      ...(row.thumbnail === null
+        ? []
+        : [{ name: row.thumbnail, isDerived: true }]),
+    ])
+    .filter(({ name }) => isAttachmentFileName(name));
 };
 
-export { attachmentFileNames };
+/**
+ * The stored names alone (files and thumbnails), for a data host of a program without engine-kit:
+ * `attachments: (db) => [...programImages(db), ...attachmentFileNames(db.raw)]`.
+ */
+const attachmentFileNames = (db: SqlConnection): string[] =>
+  attachmentFiles(db).map(({ name }) => name);
+
+export { attachmentFileNames, attachmentFiles };

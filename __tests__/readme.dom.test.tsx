@@ -25,7 +25,7 @@ import {
 import { AttachmentPanel } from "../lib/react";
 import {
   createAttachmentStore,
-  attachmentFileNames,
+  attachmentFiles,
   migrateAttachmentSchema,
 } from "../lib/sqlite";
 import { createFakeImageCodec } from "../lib/testing";
@@ -78,7 +78,7 @@ describe("README", () => {
           ),
         },
       }),
-      attachments: (db) => attachmentFileNames(db.raw),
+      attachments: (db) => attachmentFiles(db.raw),
       isSafeAttachment: isAttachmentFileName,
       summarize: () => ({}),
       emptySummary: {},

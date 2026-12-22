@@ -1,6 +1,9 @@
 // The data process's entry: the module's tables on @handijitcom/data's table registry, their one
 // migration step and the store that answers the records over a data context (node:sqlite).
-export { attachmentFileNames } from "./sqlite/attachment-file-names";
+export {
+  attachmentFileNames,
+  attachmentFiles,
+} from "./sqlite/attachment-file-names";
 export { createAttachmentStore } from "./sqlite/attachment-store";
 export type {
   AttachmentStore,

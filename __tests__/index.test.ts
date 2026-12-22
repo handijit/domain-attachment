@@ -91,6 +91,7 @@ const SQLITE_EXPORTS = [
   "ATTACHMENT_SCHEMA_VERSION",
   "ATTACHMENT_TABLES",
   "attachmentFileNames",
+  "attachmentFiles",
   "attachmentSchemaVersion",
   "createAttachmentStore",
   "migrateAttachmentSchema",
