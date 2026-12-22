@@ -3,6 +3,7 @@
 // scan inbox (a watched folder) and the backup hook for @handijitcom/data's backup service.
 export { createAttachmentService } from "./node/attachment-service";
 export type {
+  ArchiveData,
   ArchiveFile,
   AttachInput,
   AttachmentService,

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import {
+  copyFile,
   mkdir,
   open,
   readdir,
@@ -9,16 +10,22 @@ import {
   rm,
   stat,
   utimes,
+  writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
+import type { DataKey } from "@handijitcom/data";
+import { isSealed, openSealedFile, sealFile } from "@handijitcom/data/node";
 import {
   isAttachmentFileName,
   storedFileName,
   thumbnailFileName,
 } from "@handijitcom/domain-attachment";
+
+import { copyStoredFiles } from "./file-mirror";
+import type { CopyReport } from "./file-mirror";
 
 /** A file written into the folder (or found there already). */
 type PutResult = {
@@ -35,20 +42,42 @@ type FolderEntry = { name: string; size: number; modifiedAt: number };
 type FileStoreOptions = {
   /** The files folder: next to the database (`<data>/files`), so a backup takes it along. */
   directory: string;
+  /**
+   * The key of an encrypted data file (1.5, app-kit's `ProgramExtensionContext.dataKey`): every
+   * file and thumbnail is then encrypted on the disk, its partial file too. Names, hashes and
+   * sizes in the records stay those of the content.
+   */
+  dataKey?: () => Promise<DataKey>;
 };
 
 /** The content-addressed files folder (`createFileStore`). */
 type FileStore = {
   readonly directory: string;
+  /** Whether the files are encrypted on the disk: what `pathOf` names is then not the content. */
+  readonly isEncrypted: boolean;
   /** The full path of a stored name; throws `TypeError` for any other name. */
   pathOf: (name: string) => string;
   has: (name: string) => Promise<boolean>;
+  /** The content of a stored name, decrypted when the files are encrypted. */
   read: (name: string) => Promise<Buffer>;
+  /** Writes the content of a stored name to a path outside the folder. */
+  copyTo: (name: string, path: string) => Promise<void>;
+  /**
+   * Encrypts what an earlier version left plain in the folder and removes its partial files; 0
+   * when the files are not encrypted. Reading works before it, so it may run beside the program.
+   */
+  sealPlain: () => Promise<number>;
+  /** Copies stored names into another folder as they are, encrypted ones too (`copyStoredFiles`). */
+  mirrorTo: (
+    directory: string,
+    names: readonly string[]
+  ) => Promise<CopyReport>;
   /** Stores bytes under their SHA-256 with `extension`. */
   putBytes: (bytes: Uint8Array, extension: string) => Promise<PutResult>;
   /**
-   * Copies a file in while hashing it, never holding it whole in memory. Resolves null (and
-   * leaves nothing behind) when it turns out larger than `maxBytes`.
+   * Copies a file in while hashing it, never holding it whole in memory (an encrypted store does:
+   * no plain copy touches the disk). Resolves null (and leaves nothing behind) when it turns out
+   * larger than `maxBytes`.
    */
   putFile: (
     path: string,
@@ -80,9 +109,12 @@ const sha256 = (bytes: Uint8Array): string =>
  * same photo attached to ten records takes the room of one. A write goes to a partial file that
  * is synced and then renamed into place, so a power cut leaves either the whole file or none;
  * a damaged copy already there (a different size) is replaced by the new one. Only stored names
- * are ever read, written or deleted.
+ * are ever read, written or deleted. With `dataKey` everything in the folder is encrypted.
  */
-const createFileStore = ({ directory }: FileStoreOptions): FileStore => {
+const createFileStore = ({
+  directory,
+  dataKey,
+}: FileStoreOptions): FileStore => {
   if (typeof directory !== "string" || directory === "") {
     throw new TypeError(
       "createFileStore: directory must be the files folder's path"
@@ -152,7 +184,73 @@ const createFileStore = ({ directory }: FileStoreOptions): FileStore => {
     }
   };
 
+  /** The content of stored bytes: a file of an earlier version may still be plain. */
+  const contentOf = async (name: string, bytes: Buffer): Promise<Buffer> =>
+    dataKey === undefined || !isSealed(bytes)
+      ? bytes
+      : Buffer.from(openSealedFile(await dataKey(), name, bytes));
+
+  const read: FileStore["read"] = async (name) =>
+    contentOf(name, await readFile(pathOf(name)));
+
+  /** Whether the encrypted folder holds this content whole, already encrypted. */
+  const holds = async (name: string, hash: string): Promise<boolean> => {
+    try {
+      const bytes = await readFile(join(directory, name));
+      return isSealed(bytes) && sha256(await contentOf(name, bytes)) === hash;
+    } catch {
+      // Not there, damaged or of another key: the new copy takes its place.
+      return false;
+    }
+  };
+
+  const writeSealed = async (
+    key: DataKey,
+    name: string,
+    bytes: Uint8Array
+  ): Promise<void> => {
+    await mkdir(directory, { recursive: true });
+    const partial = partialPath();
+    try {
+      await writeSynced(partial, sealFile(key, name, bytes));
+      await rename(partial, join(directory, name));
+    } catch (error) {
+      await rm(partial, { force: true });
+      throw error;
+    }
+  };
+
+  const putSealed = async (
+    key: DataKey,
+    bytes: Uint8Array,
+    extension: string
+  ): Promise<PutResult> => {
+    const hash = sha256(bytes);
+    const storedName = storedFileName(hash, extension);
+    const created = !(await holds(storedName, hash));
+    if (created) await writeSealed(key, storedName, bytes);
+    else await touch(join(directory, storedName));
+    return { hash, storedName, size: bytes.length, created };
+  };
+
+  /** A file's bytes; null when there are more than `maxBytes`. */
+  const readUpTo = async (
+    path: string,
+    maxBytes: number
+  ): Promise<Buffer | null> => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of createReadStream(path)) {
+      size += (chunk as Buffer).length;
+      if (size > maxBytes) return null;
+      chunks.push(chunk as Buffer);
+    }
+    return Buffer.concat(chunks);
+  };
+
   const putBytes: FileStore["putBytes"] = async (bytes, extension) => {
+    if (dataKey !== undefined)
+      return putSealed(await dataKey(), bytes, extension);
     const hash = sha256(bytes);
     const storedName = storedFileName(hash, extension);
     const target = join(directory, storedName);
@@ -177,6 +275,12 @@ const createFileStore = ({ directory }: FileStoreOptions): FileStore => {
     extension,
     { maxBytes }
   ) => {
+    if (dataKey !== undefined) {
+      const bytes = await readUpTo(path, maxBytes);
+      return bytes === null
+        ? null
+        : putSealed(await dataKey(), bytes, extension);
+    }
     await mkdir(directory, { recursive: true });
     const partial = partialPath();
     const hash = createHash("sha256");
@@ -215,6 +319,10 @@ const createFileStore = ({ directory }: FileStoreOptions): FileStore => {
 
   const writeThumbnail: FileStore["writeThumbnail"] = async (hash, bytes) => {
     const name = thumbnailFileName(hash);
+    if (dataKey !== undefined) {
+      await writeSealed(await dataKey(), name, bytes);
+      return name;
+    }
     await mkdir(directory, { recursive: true });
     const partial = partialPath();
     try {
@@ -259,6 +367,21 @@ const createFileStore = ({ directory }: FileStoreOptions): FileStore => {
 
   const hashOf: FileStore["hashOf"] = async (name) => {
     const path = pathOf(name);
+    if (dataKey !== undefined) {
+      let bytes: Buffer;
+      try {
+        bytes = await readFile(path);
+      } catch (error) {
+        if (isMissing(error)) return null;
+        throw error;
+      }
+      try {
+        return sha256(await contentOf(name, bytes));
+      } catch {
+        // It does not open: its own bytes' hash never matches the name.
+        return sha256(bytes);
+      }
+    }
     const hash = createHash("sha256");
     try {
       for await (const chunk of createReadStream(path))
@@ -288,11 +411,39 @@ const createFileStore = ({ directory }: FileStoreOptions): FileStore => {
     return removed;
   };
 
+  const sealPlain: FileStore["sealPlain"] = async () => {
+    if (dataKey === undefined) return 0;
+    const key = await dataKey();
+    // A partial file of an earlier version is plain; nothing is being written at a start.
+    await removePartials(Infinity);
+    let sealed = 0;
+    for (const { name } of await list()) {
+      const bytes = await readFile(join(directory, name));
+      if (isSealed(bytes)) continue;
+      await writeSealed(key, name, bytes);
+      sealed += 1;
+    }
+    return sealed;
+  };
+
   return {
     directory,
+    isEncrypted: dataKey !== undefined,
     pathOf,
     has: async (name) => (await sizeOf(pathOf(name))) !== null,
-    read: (name) => readFile(pathOf(name)),
+    read,
+    copyTo: async (name, path) => {
+      if (dataKey === undefined) await copyFile(pathOf(name), path);
+      else await writeFile(path, await read(name));
+    },
+    sealPlain,
+    mirrorTo: (to, names) =>
+      copyStoredFiles({
+        from: directory,
+        to,
+        names,
+        ...(dataKey === undefined ? {} : { dataKey }),
+      }),
     putBytes,
     putFile,
     writeThumbnail,

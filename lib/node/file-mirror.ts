@@ -1,8 +1,19 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { copyFile, mkdir, readdir, rename, rm, stat } from "node:fs/promises";
+import {
+  copyFile,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+} from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
+import type { DataKey } from "@handijitcom/data";
+import { isSealed, openSealedFile } from "@handijitcom/data/node";
 import {
   hashOfStoredName,
   isAttachmentFileName,
@@ -44,21 +55,53 @@ const sha256Of = async (path: string): Promise<string> => {
   return hash.digest("hex");
 };
 
+/** An encrypted file's start: its own id is in it, so two encryptions of one content differ. */
+const HEAD_BYTES = 1024;
+
+const headOf = async (path: string): Promise<Buffer> => {
+  const file = await open(path, "r");
+  try {
+    const head = Buffer.alloc(HEAD_BYTES);
+    const { bytesRead } = await file.read(head, 0, HEAD_BYTES, 0);
+    return head.subarray(0, bytesRead);
+  } finally {
+    await file.close();
+  }
+};
+
+/** The hash of an encrypted file's content; null when it does not open. */
+const contentHashOf = async (
+  key: DataKey,
+  name: string,
+  path: string
+): Promise<string | null> => {
+  const bytes = await readFile(path);
+  try {
+    const content = isSealed(bytes) ? openSealedFile(key, name, bytes) : bytes;
+    return createHash("sha256").update(content).digest("hex");
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Copies the stored names (`<hash>.<ext>`, `<hash>-thumb.jpg`; any other name is passed over)
  * from one folder to another, incrementally: a name the target has at the same size is
  * skipped. Each copy goes to a partial file, its hash is checked against its name (a
  * thumbnail's size only), and only then does it take its name, so a cut-off copy never looks
- * whole.
+ * whole. `dataKey` (1.5): the files are encrypted; they are copied as they are, and a copy an
+ * earlier key made is replaced.
  */
 const copyStoredFiles = async ({
   from,
   to,
   names,
+  dataKey,
 }: {
   from: string;
   to: string;
   names: readonly string[];
+  dataKey?: () => Promise<DataKey>;
 }): Promise<CopyReport> => {
   const report: CopyReport = {
     copied: 0,
@@ -67,6 +110,7 @@ const copyStoredFiles = async ({
     missing: [],
     damaged: [],
   };
+  const key = await dataKey?.();
   await mkdir(to, { recursive: true });
   for (const name of [...new Set(names)].filter(isAttachmentFileName).sort()) {
     const source = join(from, name);
@@ -75,14 +119,23 @@ const copyStoredFiles = async ({
       report.missing.push(name);
       continue;
     }
-    if ((await sizeOf(join(to, name))) === size) {
+    if (
+      (await sizeOf(join(to, name))) === size &&
+      (key === undefined ||
+        (await headOf(source)).equals(await headOf(join(to, name))))
+    ) {
       report.skipped += 1;
       continue;
     }
     const partial = join(to, `.attachment-${randomUUID()}.part`);
     await copyFile(source, partial);
     const hash = hashOfStoredName(name) as string;
-    if (!name.endsWith("-thumb.jpg") && (await sha256Of(partial)) !== hash) {
+    if (
+      !name.endsWith("-thumb.jpg") &&
+      (await (key === undefined
+        ? sha256Of(partial)
+        : contentHashOf(key, name, partial))) !== hash
+    ) {
       await rm(partial, { force: true });
       report.damaged.push(name);
       continue;
@@ -105,10 +158,13 @@ const relocateFilesFolder = async ({
   from,
   to,
   removeSource = false,
+  dataKey,
 }: {
   from: string;
   to: string;
   removeSource?: boolean;
+  /** The key of an encrypted folder (1.5). */
+  dataKey?: () => Promise<DataKey>;
 }): Promise<RelocateReport> => {
   // Another drive on Windows answers an absolute path: outside too.
   const path = relative(resolve(from), resolve(to));
@@ -117,7 +173,12 @@ const relocateFilesFolder = async ({
       "relocateFilesFolder: the new folder must be outside the files folder"
     );
   const names = (await readdir(from)).filter(isAttachmentFileName);
-  const report = await copyStoredFiles({ from, to, names });
+  const report = await copyStoredFiles({
+    from,
+    to,
+    names,
+    ...(dataKey === undefined ? {} : { dataKey }),
+  });
   let removed = 0;
   if (removeSource && report.damaged.length === 0)
     for (const name of names) {

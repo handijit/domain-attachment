@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
   chmod,
-  copyFile,
   mkdir,
   open,
   readdir,
@@ -59,7 +58,6 @@ import type {
   VersionSource,
 } from "@handijitcom/domain-attachment";
 
-import { copyStoredFiles } from "./file-mirror";
 import type { CopyReport } from "./file-mirror";
 import type { FileStore, PutResult } from "./file-store";
 
@@ -181,6 +179,9 @@ type PrintableAttachment = {
 /** A file to put into a zip (`@handijitcom/data/node`'s `writeArchive` takes these as they are). */
 type ArchiveFile = { name: string; path: string };
 
+/** A file to put into a zip with its content (`archiveData`). */
+type ArchiveData = { name: string; data: Uint8Array };
+
 /** A source being attached: from disk or from the page. */
 type Source =
   | { from: "path"; path: string; fileName: string }
@@ -259,6 +260,11 @@ type AttachmentService = {
   }) => Promise<string[]>;
   /** Every document in use as files of a zip (`<prefix><type>/<id>/<title>.<ext>`). */
   archiveEntries: (options?: { prefix?: string }) => Promise<ArchiveFile[]>;
+  /**
+   * The same files with their contents in memory (1.5): what an encrypted store gives for a zip,
+   * where `archiveEntries` refuses since the files on the disk are encrypted.
+   */
+  archiveData: (options?: { prefix?: string }) => Promise<ArchiveData[]>;
   /** A record's attachments for a printed document, images shrunk to `maxSide`. */
   printables: (input: {
     entity: EntityRef;
@@ -426,6 +432,18 @@ const createAttachmentService = ({
     if (codec === undefined || (file.kind !== "image" && file.kind !== "pdf"))
       return null;
     try {
+      if (files.isEncrypted) {
+        // The OS thumbnailer reads a plain file and keeps what it drew in a cache of its own, so an
+        // encrypted store draws from memory; a PDF has no thumbnail there.
+        if (file.kind === "pdf") return null;
+        const drawn = codec.toJpeg(await files.read(file.storedName), {
+          maxSide: limits.thumbnailSide,
+          quality: limits.imageQuality,
+        });
+        return drawn === null
+          ? null
+          : await files.writeThumbnail(file.hash, drawn);
+      }
       const bytes = await codec.thumbnail(
         files.pathOf(file.storedName),
         limits.thumbnailSide
@@ -684,11 +702,9 @@ const createAttachmentService = ({
     return { document, version };
   };
 
-  /** The stored file's path, checked to be there. */
-  const presentPath = async (storedName: string): Promise<string> => {
+  const requirePresent = async (storedName: string): Promise<void> => {
     if (!(await files.has(storedName)))
       throw attachmentError(errors.fileMissing, "fileMissing");
-    return files.pathOf(storedName);
   };
 
   /** The name a copy of a version goes by outside the program: its title and extension. */
@@ -714,12 +730,11 @@ const createAttachmentService = ({
    */
   const imageUrl = async (
     version: AttachmentVersion,
-    path: string,
     maxSide: number,
     maxBytes: number
   ): Promise<string | null> => {
     if (version.kind !== "image") return null;
-    const bytes = await readFile(path);
+    const bytes = await files.read(version.storedName);
     const drawable = VIEWABLE_IMAGE_MIMES.has(version.mime);
     if (drawable && version.size <= maxBytes)
       return dataUrl(version.mime, bytes);
@@ -727,6 +742,41 @@ const createAttachmentService = ({
       codec?.toJpeg(bytes, { maxSide, quality: limits.imageQuality }) ?? null;
     if (shrunk !== null) return dataUrl("image/jpeg", shrunk);
     return drawable ? dataUrl(version.mime, bytes) : null;
+  };
+
+  /** The present documents in use, named as a zip holds them. */
+  const archiveNames = async ({
+    prefix = "ekler/",
+  }: { prefix?: string } = {}): Promise<
+    { name: string; storedName: string }[]
+  > => {
+    const byFolder = new Map<string, AttachmentDocument[]>();
+    for (let afterId: string | null = null; ;) {
+      const page = await records.pageDocuments({ afterId });
+      if (page.length === 0) break;
+      for (const document of page) {
+        const folder = `${prefix}${document.entityType}/${safeFileName(document.entityId.replace(/[\\/]/g, " "), "kayit")}/`;
+        byFolder.set(folder, [...(byFolder.get(folder) ?? []), document]);
+      }
+      afterId = (page.at(-1) as AttachmentDocument).id;
+    }
+    const entries: { name: string; storedName: string }[] = [];
+    for (const [folder, documents] of byFolder) {
+      const present: AttachmentDocument[] = [];
+      for (const document of documents)
+        if (await files.has(document.current.storedName))
+          present.push(document);
+      const names = uniqueFileNames(
+        present.map((document) => outsideName(document, document.current))
+      );
+      present.forEach((document, index) => {
+        entries.push({
+          name: `${folder}${names[index] as string}`,
+          storedName: document.current.storedName,
+        });
+      });
+    }
+    return entries;
   };
 
   return {
@@ -850,7 +900,7 @@ const createAttachmentService = ({
     /** What the viewer draws for a version (the current one unless `no` is given). */
     preview: async (ref: VersionRef): Promise<AttachmentPreview> => {
       const { document, version } = await versionOf(ref);
-      const path = await presentPath(version.storedName);
+      await requirePresent(version.storedName);
       const file = (await records.findFile(version.hash)) as StoredFile;
       return {
         documentId: document.id,
@@ -863,7 +913,6 @@ const createAttachmentService = ({
         height: version.height,
         image: await imageUrl(
           version,
-          path,
           limits.previewSide,
           limits.previewMaxBytes
         ),
@@ -877,11 +926,11 @@ const createAttachmentService = ({
      */
     openCopy: async (ref: VersionRef): Promise<string> => {
       const { document, version } = await versionOf(ref);
-      const source = await presentPath(version.storedName);
+      await requirePresent(version.storedName);
       const folder = join(openDirectory, randomUUID());
       await mkdir(folder, { recursive: true });
       const target = join(folder, outsideName(document, version));
-      await copyFile(source, target);
+      await files.copyTo(version.storedName, target);
       await chmod(target, 0o444);
       return target;
     },
@@ -916,7 +965,8 @@ const createAttachmentService = ({
       ...ref
     }: VersionRef & { path: string }): Promise<void> => {
       const { version } = await versionOf(ref);
-      await copyFile(await presentPath(version.storedName), path);
+      await requirePresent(version.storedName);
+      await files.copyTo(version.storedName, path);
     },
 
     /** The name a saved copy is offered under (the save dialog's default). */
@@ -950,7 +1000,7 @@ const createAttachmentService = ({
       const written: string[] = [];
       for (const [index, document] of present.entries()) {
         const target = join(directory, names[index] as string);
-        await copyFile(files.pathOf(document.current.storedName), target);
+        await files.copyTo(document.current.storedName, target);
         written.push(target);
       }
       return written;
@@ -961,35 +1011,21 @@ const createAttachmentService = ({
      * prefix `ekler/`): hand them to `writeArchive` beside the tables of a full data export.
      * Files missing from the folder are left out.
      */
-    archiveEntries: async ({
-      prefix = "ekler/",
-    }: { prefix?: string } = {}): Promise<ArchiveFile[]> => {
-      const byFolder = new Map<string, AttachmentDocument[]>();
-      for (let afterId: string | null = null; ;) {
-        const page = await records.pageDocuments({ afterId });
-        if (page.length === 0) break;
-        for (const document of page) {
-          const folder = `${prefix}${document.entityType}/${safeFileName(document.entityId.replace(/[\\/]/g, " "), "kayit")}/`;
-          byFolder.set(folder, [...(byFolder.get(folder) ?? []), document]);
-        }
-        afterId = (page.at(-1) as AttachmentDocument).id;
-      }
-      const entries: ArchiveFile[] = [];
-      for (const [folder, documents] of byFolder) {
-        const present: AttachmentDocument[] = [];
-        for (const document of documents)
-          if (await files.has(document.current.storedName))
-            present.push(document);
-        const names = uniqueFileNames(
-          present.map((document) => outsideName(document, document.current))
+    archiveEntries: async (options): Promise<ArchiveFile[]> => {
+      if (files.isEncrypted)
+        throw new TypeError(
+          "archiveEntries: the stored files are encrypted; take archiveData"
         );
-        present.forEach((document, index) => {
-          entries.push({
-            name: `${folder}${names[index] as string}`,
-            path: files.pathOf(document.current.storedName),
-          });
-        });
-      }
+      return (await archiveNames(options)).map(({ name, storedName }) => ({
+        name,
+        path: files.pathOf(storedName),
+      }));
+    },
+
+    archiveData: async (options): Promise<ArchiveData[]> => {
+      const entries: ArchiveData[] = [];
+      for (const { name, storedName } of await archiveNames(options))
+        entries.push({ name, data: await files.read(storedName) });
       return entries;
     },
 
@@ -1007,14 +1043,7 @@ const createAttachmentService = ({
         const present = await files.has(version.storedName);
         printable.push({
           document,
-          image: present
-            ? await imageUrl(
-                version,
-                files.pathOf(version.storedName),
-                maxSide,
-                0
-              )
-            : null,
+          image: present ? await imageUrl(version, maxSide, 0) : null,
         });
       }
       return printable;
@@ -1162,7 +1191,7 @@ const createAttachmentService = ({
       try {
         const file = await records.findFile(hash);
         if (file === null) throw attachmentError(errors.notFound, "notFound");
-        await presentPath(file.storedName);
+        await requirePresent(file.storedName);
         return await attachHash(
           checked,
           {
@@ -1233,16 +1262,13 @@ const createAttachmentService = ({
     }): Promise<CopyReport> => {
       if (typeof directory !== "string" || directory === "")
         throw new TypeError("mirrorFiles.directory: expected a folder");
-      return copyStoredFiles({
-        from: files.directory,
-        to: directory,
-        names: await records.fileNames(),
-      });
+      return files.mirrorTo(directory, await records.fileNames());
     },
   };
 };
 
 export type {
+  ArchiveData,
   ArchiveFile,
   AttachInput,
   AttachStoredInput,

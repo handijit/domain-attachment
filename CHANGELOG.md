@@ -6,6 +6,21 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
+### Added
+
+- `createFileStore({ dataKey })`: files, thumbnails and partial files are encrypted on the disk with the key of
+  an encrypted data file. Records, hashes and sizes stay those of the content. `sealPlain()` encrypts
+  what an earlier version left plain. Without `dataKey` nothing changes.
+- `FileStore.isEncrypted`, `copyTo`, `mirrorTo`; `dataKey` on `copyStoredFiles` and `relocateFilesFolder`.
+- `AttachmentService.archiveData()`: a zip's files with their contents; `archiveEntries` refuses an
+  encrypted store, whose files on the disk are not the content.
+
+### Changed
+
+- `@handijitcom/data` 2.10 or later.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

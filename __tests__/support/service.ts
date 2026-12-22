@@ -1,6 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import type { DataKey } from "@handijitcom/data";
+
 import type { AttachmentServiceOptions } from "../../lib/node";
 import { createAttachmentService, createFileStore } from "../../lib/node";
 import { createAttachmentStore } from "../../lib/sqlite";
@@ -16,8 +18,9 @@ import { openTestDatabase } from "./sqlite";
 const serviceSetup = (
   options: Partial<
     Omit<AttachmentServiceOptions, "records" | "files" | "codec">
-  > & { codec?: false } = {}
+  > & { codec?: false; dataKey?: () => Promise<DataKey> } = {}
 ) => {
+  const { codec: withCodec, dataKey, ...rest } = options;
   const root = tempFolder();
   let clock = Date.now();
   let tick = 0;
@@ -26,9 +29,11 @@ const serviceSetup = (
     now: () => clock + (tick += 1),
   });
   const records = createAttachmentStore(context);
-  const files = createFileStore({ directory: join(root, "files") });
+  const files = createFileStore({
+    directory: join(root, "files"),
+    ...(dataKey === undefined ? {} : { dataKey }),
+  });
   const codec = createFakeImageCodec();
-  const { codec: withCodec, ...rest } = options;
   const service = createAttachmentService({
     records,
     files,

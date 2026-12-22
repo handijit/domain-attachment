@@ -37,7 +37,7 @@ dialogs, and a React **panel and viewer** built from `@handijitcom/ui`.
 - [Requirements](#requirements) · [Installation](#installation) · [Quick start](#quick-start)
 - [When to use it](#when-to-use-it) · [Entries](#entries)
 - [API reference](#api-reference) · [Refusals](#refusals) · [Tables](#tables)
-- [Semantics](#semantics) · [Bundle size](#bundle-size) · [TypeScript](#typescript)
+- [Semantics](#semantics) · [An encrypted store](#an-encrypted-store) · [Bundle size](#bundle-size) · [TypeScript](#typescript)
 - [Merged cards](#merged-cards) · [Migrating](#migrating-from-handijitdomain-attachment) · [Contributing](#contributing) ·
   [Releasing](#releasing) · [License](#license)
 
@@ -239,6 +239,32 @@ keeps its class, code and details (`ATTACHMENT_ERROR_REVIVERS`).
 | `İ`, `ı`, `ş` in a search                               | folded as data's `searchText` (`ışık` finds `IŞIK`)                                        |
 | a document in the bin                                   | kept with its versions and files until `disposeDocument`                                   |
 | a removed version's number                              | never given again                                                                          |
+
+## An encrypted store
+
+A program whose data file is encrypted (app-kit's `startProgram({ encryption })`) gives the same key to
+the files:
+
+```ts
+const files = createFileStore({ directory: folders.attachments, dataKey });
+const service = createAttachmentService({
+  files,
+  records,
+  codec,
+  openDirectory,
+});
+await service.clearOpenCopies(); // at the start: what a crash left
+void files.sealPlain(); // files of a version before the encryption
+// and in the extension's `atQuit`: service.clearOpenCopies()
+```
+
+- Nothing plain is written while attaching, previewing or printing. `openCopy` is the one plain copy:
+  another program has to read it. It goes at the quit and at the next start.
+- Thumbnails are drawn in memory: the operating system's thumbnailer keeps plain pictures in a cache
+  of its own. A PDF therefore has no thumbnail.
+- A file is held whole in memory while it is encrypted (up to `maxFileBytes`), and `archiveData` holds
+  every file of the archive.
+- `saveCopy` and `exportTo` write plain files where the user asked for them.
 
 ## Bundle size
 
