@@ -71,10 +71,10 @@ export default [
         zod: "forbid",
         restrict: [otherEntries("node"), NO_ELECTRON, NO_REACT, NO_UI],
       },
-      // Main's Electron half, with Electron's modules passed in.
+      // Main's Electron half, with Electron's modules passed in; the extension's channel has its
+      // schema here, where schemas belong.
       electron: {
         environment: "main",
-        zod: "forbid",
         restrict: [otherEntries("electron"), NO_ELECTRON, NO_REACT, NO_UI],
       },
       react: {

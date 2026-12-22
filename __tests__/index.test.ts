@@ -109,6 +109,7 @@ const NODE_EXPORTS = [
 const ELECTRON_EXPORTS = [
   "chooseFolder",
   "chooseSavePath",
+  "createAttachmentExtension",
   "createAttachmentPageService",
   "createNativeImageCodec",
   "pickFiles",

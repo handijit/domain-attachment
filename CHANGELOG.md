@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-22
+
+### Added
+
+- `/electron`: `createAttachmentExtension({ channel, electron: { app, nativeImage, shell } })`, main's half of
+  the attachments as app-kit's `startProgram({ extension })` takes it. It opens the company's files folder
+  (sealed in an encrypted program), refuses writes while the license is read-only, clears the copies opened
+  outside at the quit and at the next start, and tries again after a start whose data did not open. The
+  engines' own copies of this code go. Needs `zod`, an optional peer.
+
 ## [1.8.1] - 2026-12-22
 
 ### Fixed

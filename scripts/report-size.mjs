@@ -9,7 +9,7 @@ const BUDGETS = {
   "build/index.mjs": 17_500,
   "build/sqlite.mjs": 15_200,
   "build/node.mjs": 13_900,
-  "build/electron.mjs": 5_000,
+  "build/electron.mjs": 6_000,
   "build/react.mjs": 11_800,
   "build/testing.mjs": 5_100,
 };

@@ -140,7 +140,7 @@ logo: data's `isSafeAttachmentName`) or for printed output (the `outputs` module
 | `@handijitcom/domain-attachment` | every process                       | types, texts, `AttachmentError`, file types, safe and stored names, limits, input checks, tags and pairs, required documents, snippets, EXIF dates, the records over the data process, the page's client and main's dispatcher, `attachmentRows` | app-kit, data, date, tr |
 | `/sqlite`                        | the data process                    | `ATTACHMENT_TABLES`, `ATTACHMENT_SCHEMA_SQL`, `migrateAttachmentSchema`, `createAttachmentStore`, `attachmentFiles`, `attachmentFileNames`                                                                                                       | data                    |
 | `/node`                          | main                                | `createFileStore`, `createAttachmentService`, `createScanInbox`, `copyStoredFiles`, `relocateFilesFolder`, `backupAttachments`                                                                                                                   | data                    |
-| `/electron`                      | main (Electron's modules passed in) | `pickFiles`, `chooseSavePath`, `chooseFolder`, `createNativeImageCodec`, `createAttachmentPageService`                                                                                                                                           | —                       |
+| `/electron`                      | main (Electron's modules passed in) | `pickFiles`, `chooseSavePath`, `chooseFolder`, `createNativeImageCodec`, `createAttachmentPageService`, `createAttachmentExtension`                                                                                                              | —                       |
 | `/react`                         | the renderer                        | `AttachmentPanel`, `AttachmentViewer`, `DocumentEditDialog`, `ScanInboxDialog`, `useAttachments`, `AttachmentTextsProvider`, `ATTACHMENT_PANEL_TEXTS`                                                                                            | ui, react               |
 | `/testing`                       | tests                               | `createMemoryAttachmentApi` (the page API in memory), `createFakeImageCodec`                                                                                                                                                                     | —                       |
 
@@ -241,10 +241,33 @@ keeps its class, code and details (`ATTACHMENT_ERROR_REVIVERS`).
 | a document in the bin                                   | kept with its versions and files until `disposeDocument`                                   |
 | a removed version's number                              | never given again                                                                          |
 
+## In a Han Dijit program
+
+App-kit's `startProgram` takes all of main's half as one extension: the files folder (encrypted when the
+program is), the dialogs, the cleaning at the start and the opened copies cleared at the quit.
+
+```ts
+import { app, nativeImage, shell } from "electron";
+
+const attachments = createAttachmentExtension({
+  channel: "shop:attachments", // named in the program's `writeChannels` too
+  electron: { app, nativeImage, shell },
+});
+startProgram({ extension: attachments, writeChannels: ["shop:attachments"], ... });
+```
+
+- The page names a document by its id, never a path; a type that runs (`.exe`, a macro-enabled file) is not opened.
+- While the license is read-only the writing methods are refused, the reading ones answer.
+- `limits` and `texts` go to the service. `service()` answers the opened service, for a channel the
+  engine adds beside this one: `(await attachments.service()).cleanup({ graceMs: 0 })`.
+
+It needs `zod` (every Electron program of Han Dijit has it). A program with parts of its own builds on
+`createAttachmentPageService` as before.
+
 ## An encrypted store
 
 A program whose data file is encrypted (app-kit's `startProgram({ encryption })`) gives the same key to
-the files:
+the files (`createAttachmentExtension` does all of this by itself):
 
 ```ts
 const files = createFileStore({ directory: folders.attachments, dataKey });
@@ -274,7 +297,7 @@ void files.sealPlain(); // files of a version before the encryption
 | `index.mjs`    | 15.2 kB | 17.5 kB |
 | `sqlite.mjs`   | 13.2 kB | 15.2 kB |
 | `node.mjs`     | 12.0 kB | 13.9 kB |
-| `electron.mjs` | 4.3 kB  | 5.0 kB  |
+| `electron.mjs` | 5.3 kB  | 6.0 kB  |
 | `react.mjs`    | 10.3 kB | 11.8 kB |
 | `testing.mjs`  | 4.4 kB  | 5.1 kB  |
 

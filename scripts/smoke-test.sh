@@ -15,7 +15,7 @@ cd "$WORK"
 npm init -y >/dev/null
 npx --prefix "$ROOT" handijit-smoke-install "$ROOT" --tarball "$TARBALL" @handijitcom/app-kit \
   @handijitcom/data @handijitcom/date @handijitcom/decimal @handijitcom/tr @handijitcom/tr-codes \
-  @handijitcom/ui @handijitcom/utils react react-dom react-bootstrap-icons
+  @handijitcom/ui @handijitcom/utils react react-dom react-bootstrap-icons zod
 
 test -f node_modules/@handijitcom/domain-attachment/build/styles.css
 

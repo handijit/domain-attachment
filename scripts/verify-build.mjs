@@ -35,7 +35,7 @@ const ALLOWED = {
     "@handijitcom/data",
     "@handijitcom/data/node",
   ],
-  electron: [SELF, "@handijitcom/app-kit"],
+  electron: [SELF, `${SELF}/node`, "node:path", "zod", "@handijitcom/app-kit"],
   react: [
     SELF,
     "react",

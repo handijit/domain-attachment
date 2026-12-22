@@ -1,6 +1,13 @@
 // Main's Electron half, without importing Electron: the program passes `dialog`, `shell` and
 // `nativeImage` in. The OS file dialogs, the image codec over `nativeImage` and the page service
-// the attachment panel calls through @handijitcom/data's service bridge.
+// the attachment panel calls through @handijitcom/data's service bridge; and all of it as one
+// extension of app-kit's `startProgram`.
+export { createAttachmentExtension } from "./electron/extension";
+export type {
+  AttachmentExtension,
+  AttachmentExtensionContext,
+  AttachmentExtensionOptions,
+} from "./electron/extension";
 export {
   chooseFolder,
   chooseSavePath,
