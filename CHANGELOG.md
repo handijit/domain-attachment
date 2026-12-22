@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-22
+
+### Added
+
+- The viewer shows a picture brighter, darker or with another contrast, in steps, and "Sıfırla" shows it as it
+  is. Only what is seen changes: the file is not touched and nothing is kept.
+- "Karşılaştır" shows another of the record's pictures beside the open one, each with its title, its day (when
+  it was taken, else when it was added) and its own size, turn, brightness and contrast.
+- `AttachmentPanel viewerNote` and `AttachmentViewer note`: a sentence of the program's under a picture.
+
 ## [1.10.0] - 2026-12-22
 
 ### Added

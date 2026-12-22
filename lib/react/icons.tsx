@@ -67,6 +67,18 @@ const ChevronRightIcon = (): ReactElement => (
   </Svg>
 );
 
+const MinusIcon = (): ReactElement => (
+  <Svg>
+    <path d="M3.5 8h9" />
+  </Svg>
+);
+
+const PlusIcon = (): ReactElement => (
+  <Svg>
+    <path d="M3.5 8h9M8 3.5v9" />
+  </Svg>
+);
+
 const RotateIcon = (): ReactElement => (
   <Svg>
     <path d="M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3" />
@@ -117,8 +129,10 @@ export {
   ExternalIcon,
   KindIcon,
   LockIcon,
+  MinusIcon,
   MoreIcon,
   PaperclipIcon,
+  PlusIcon,
   RotateIcon,
   SaveIcon,
   ScanIcon,

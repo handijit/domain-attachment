@@ -139,6 +139,131 @@ describe("AttachmentViewer", () => {
     expect(api.opened).toEqual([report.id]);
   });
 
+  test("should change how a picture is seen, and nothing of its file", async () => {
+    const api = createMemoryAttachmentApi();
+    const [photo, second] = documentsOf(
+      await api.attachBytes({
+        entity: order,
+        files: [
+          { name: "on.jpg", bytes: jpeg(1) },
+          { name: "arka.jpg", bytes: jpeg(2) },
+        ],
+      })
+    ) as [AttachmentDocument, AttachmentDocument];
+    const before = await api.preview({ documentId: photo.id });
+    render(
+      <AttachmentViewer
+        api={api}
+        documents={[photo, second]}
+        documentId={photo.id}
+        note="Görüntüleme içindir."
+        onClose={() => undefined}
+      />
+    );
+    await flush();
+    const viewer = within(screen.getByTestId("attachment-viewer"));
+    const press = (name: string): void => {
+      fireEvent.click(viewer.getByRole("button", { name }));
+    };
+    const image = (): HTMLImageElement =>
+      viewer.getByRole("img", { name: photo.title });
+    const isOff = (name: string): boolean =>
+      viewer.getByRole<HTMLButtonElement>("button", { name }).disabled;
+    expect(viewer.getByText("Görüntüleme içindir.")).toBeTruthy();
+    expect(image().style.filter).toBe("");
+    expect(isOff(V.resetLook)).toBe(true);
+    press(V.brighter);
+    press(V.moreContrast);
+    press(V.moreContrast);
+    expect(image().style.filter).toBe("brightness(110%) contrast(120%)");
+    expect(viewer.getByText("Parlaklık %110")).toBeTruthy();
+    for (let times = 0; times < 6; times += 1) press(V.darker);
+    for (let times = 0; times < 7; times += 1) press(V.lessContrast);
+    expect(image().style.filter).toBe("brightness(50%) contrast(50%)");
+    expect([isOff(V.darker), isOff(V.lessContrast)]).toEqual([true, true]);
+    press(V.resetLook);
+    expect(image().style.filter).toBe("");
+    for (let times = 0; times < 10; times += 1) press(V.brighter);
+    expect(isOff(V.brighter)).toBe(true);
+    // Another picture, and this one again, are shown as they are.
+    press(V.next);
+    await flush();
+    press(V.previous);
+    await flush();
+    expect(image().style.filter).toBe("");
+    expect(await api.preview({ documentId: photo.id })).toEqual(before);
+  });
+
+  test("should show a picture beside another of the record's, each with its day and its own look", async () => {
+    const api = createMemoryAttachmentApi();
+    const [photo, second, report] = documentsOf(
+      await api.attachBytes({
+        entity: order,
+        files: [
+          { name: "ilk.jpg", bytes: jpeg(1) },
+          { name: "son.jpg", bytes: jpeg(2) },
+          { name: "rapor.pdf", bytes: pdf(3) },
+        ],
+      })
+    ) as [AttachmentDocument, AttachmentDocument, AttachmentDocument];
+    const taken = {
+      ...photo,
+      current: { ...photo.current, capturedAt: "2026-01-05T07:00:00.000Z" },
+    };
+    render(
+      <AttachmentViewer
+        api={api}
+        // The day somebody wrote on the picture is its day, whenever the file came.
+        documents={[taken, { ...second, issuedOn: "2025-03-04" }, report]}
+        documentId={second.id}
+        timeZone="Europe/Istanbul"
+        note="Görüntüleme içindir."
+        onClose={() => undefined}
+      />
+    );
+    await flush();
+    const viewer = within(screen.getByTestId("attachment-viewer"));
+    const choose = (name: RegExp | string): void => {
+      fireEvent.click(viewer.getByRole("combobox", { name: V.compare }));
+      fireEvent.click(screen.getByRole("option", { name }));
+    };
+    fireEvent.click(viewer.getByRole("combobox", { name: V.compare }));
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent)
+    ).toEqual([V.compareNone, `05.01.2026 · ${photo.title}`]);
+    fireEvent.click(screen.getByRole("option", { name: /05\.01\.2026/ }));
+    expect(viewer.getByText(V.loading)).toBeTruthy();
+    await flush();
+    expect(
+      viewer.getByRole("heading", { name: `${photo.title} · 05.01.2026` })
+    ).toBeTruthy();
+    expect(
+      viewer.getByRole("heading", { name: `${second.title} · 04.03.2025` })
+    ).toBeTruthy();
+    expect(viewer.getAllByRole("img")).toHaveLength(2);
+    fireEvent.click(
+      viewer.getAllByRole("button", { name: V.brighter })[1] as HTMLElement
+    );
+    expect(
+      viewer.getAllByRole("img").map((image) => image.style.filter)
+    ).toEqual(["", "brightness(110%) contrast(100%)"]);
+    expect(await violationsInBothThemes()).toEqual([]);
+    choose(V.compareNone);
+    expect(viewer.getAllByRole("img")).toHaveLength(1);
+    // The one it was beside is opened itself: it stands alone.
+    choose(/05\.01\.2026/);
+    await flush();
+    fireEvent.click(viewer.getByRole("button", { name: V.previous }));
+    await flush();
+    expect(viewer.getAllByRole("img")).toHaveLength(1);
+    // A paper is compared with nothing, and has no sentence about pictures.
+    fireEvent.click(viewer.getByRole("button", { name: V.next }));
+    fireEvent.click(viewer.getByRole("button", { name: V.next }));
+    await flush();
+    expect(viewer.queryByRole("combobox", { name: V.compare })).toBeNull();
+    expect(viewer.queryByText("Görüntüleme içindir.")).toBeNull();
+  });
+
   test("should list versions, show an older one, make it current, delete one and add one", async () => {
     let picks = [{ name: "v3.pdf", bytes: pdf(3) }];
     const api = createMemoryAttachmentApi({ picks: () => picks });

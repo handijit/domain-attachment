@@ -51,6 +51,20 @@ type AttachmentPanelTexts = {
     zoomFit: string;
     zoomActual: string;
     rotate: string;
+    brightness: string;
+    darker: string;
+    brighter: string;
+    contrast: string;
+    lessContrast: string;
+    moreContrast: string;
+    percent: (value: number) => string;
+    resetLook: string;
+    compare: string;
+    compareNone: string;
+    /** A picture's name in the list to compare with. */
+    compareWith: (title: string, day: string) => string;
+    /** The heading over each of the two pictures: its title and its day. */
+    compared: (title: string, day: string) => string;
     noPreview: string;
     loading: string;
     details: string;
@@ -146,6 +160,18 @@ const ATTACHMENT_PANEL_TEXTS: AttachmentPanelTexts = {
     zoomFit: "Sığdır",
     zoomActual: "Gerçek boyut",
     rotate: "Döndür",
+    brightness: "Parlaklık",
+    darker: "Parlaklığı azalt",
+    brighter: "Parlaklığı artır",
+    contrast: "Karşıtlık",
+    lessContrast: "Karşıtlığı azalt",
+    moreContrast: "Karşıtlığı artır",
+    percent: (value) => `%${String(value)}`,
+    resetLook: "Sıfırla",
+    compare: "Karşılaştır",
+    compareNone: "Tek görüntü",
+    compareWith: (title, day) => `${day} · ${title}`,
+    compared: (title, day) => `${title} · ${day}`,
     noPreview:
       "Bu dosya burada gösterilemiyor. Varsayılan programda açabilir ya da bir klasöre kaydedebilirsiniz.",
     loading: "Yükleniyor…",

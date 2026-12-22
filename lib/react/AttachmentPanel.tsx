@@ -59,6 +59,8 @@ type AttachmentPanelProps = {
    * action of its own (a view has one).
    */
   isAddPrimary?: boolean;
+  /** A sentence under a picture in the viewer (a clinic's "Görüntüleme içindir."). Default none. */
+  viewerNote?: string;
   testId?: string;
 };
 
@@ -87,6 +89,7 @@ const AttachmentPanel = ({
   onChange,
   hasOpenButton = false,
   isAddPrimary = true,
+  viewerNote,
   testId = "attachment-panel",
 }: AttachmentPanelProps): ReactElement => {
   const texts = useAttachmentTexts();
@@ -492,6 +495,7 @@ const AttachmentPanel = ({
           documents={documents}
           documentId={viewing}
           {...zone}
+          {...(viewerNote === undefined ? {} : { note: viewerNote })}
           onClose={() => {
             setViewing(null);
           }}

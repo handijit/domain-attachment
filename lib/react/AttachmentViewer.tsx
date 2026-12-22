@@ -1,4 +1,4 @@
-import { formatBytes, formatDateTime } from "@handijitcom/app-kit";
+import { formatBytes, formatDateTime, formatDay } from "@handijitcom/app-kit";
 import { WriteButton } from "@handijitcom/app-kit/react";
 import { isServiceError } from "@handijitcom/data";
 import {
@@ -7,6 +7,7 @@ import {
   Button,
   IconButton,
   Modal,
+  Select,
   Spinner,
   UIVariant,
 } from "@handijitcom/ui";
@@ -17,7 +18,6 @@ import type {
   AttachOutcome,
   AttachmentApi,
   AttachmentDocument,
-  AttachmentPreview,
   AttachmentVersion,
 } from "@handijitcom/domain-attachment";
 
@@ -27,9 +27,11 @@ import {
   ChevronRightIcon,
   ExternalIcon,
   KindIcon,
-  RotateIcon,
   SaveIcon,
 } from "./icons";
+import { ImageStage } from "./ImageStage";
+import { usePreview } from "./usePreview";
+import type { Shown } from "./usePreview";
 
 type AttachmentViewerProps = {
   api: AttachmentApi;
@@ -42,28 +44,24 @@ type AttachmentViewerProps = {
   onClose: () => void;
   /** Called after a version was added, chosen or deleted, so the list loads again. */
   onChanged?: () => void;
+  /** A sentence under the picture (a clinic's "Görüntüleme içindir."). Default none. */
+  note?: string;
   /** Called with the outcome of a new version (to show a refusal). */
   onVersionAdded?: (outcome: AttachOutcome) => void;
 };
 
-type Shown =
-  | { state: "loading" }
-  | { state: "ready"; preview: AttachmentPreview }
-  | { state: "failed"; message: string };
-
-/** What was loaded, and for which document, version and change of the list. */
-type Loaded = { key: string; shown: Shown };
-
 /**
  * A document's preview in a window: the image fitted or at full size, turned in steps of 90°,
- * or the thumbnail and the file's details for what a page cannot draw; its versions; and
- * stepping through the record's documents with ← and →.
+ * brighter or with more contrast (seen only: the file is never changed), beside another of the
+ * record's images when one is chosen; or the thumbnail and the file's details for what a page
+ * cannot draw; its versions; and stepping through the record's documents with ← and →.
  */
 const AttachmentViewer = ({
   api,
   documents,
   documentId,
   timeZone,
+  note,
   onClose,
   onChanged = () => undefined,
   onVersionAdded = () => undefined,
@@ -73,13 +71,8 @@ const AttachmentViewer = ({
   const zone = timeZone === undefined ? {} : { timeZone };
   const [shownId, setShownId] = useState(documentId);
   const [no, setNo] = useState<number | undefined>(undefined);
-  const [loaded, setLoaded] = useState<Loaded>({
-    key: "",
-    shown: { state: "loading" },
-  });
+  const [besideId, setBesideId] = useState("");
   const [versions, setVersions] = useState<AttachmentVersion[]>([]);
-  const [actual, setActual] = useState(false);
-  const [rotation, setRotation] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
 
   const index = documents.findIndex((document) => document.id === shownId);
@@ -99,38 +92,25 @@ const AttachmentViewer = ({
   );
 
   const previewKey = `${versionKey}/${shownId}/${String(no)}`;
-  // A preview of another document or version than the one asked reads as still loading.
-  const shown: Shown =
-    loaded.key === previewKey ? loaded.shown : { state: "loading" };
-
-  useEffect(() => {
-    let live = true;
-    api
-      .preview(
-        no === undefined ? { documentId: shownId } : { documentId: shownId, no }
-      )
-      .then(
-        (preview) => {
-          if (live)
-            setLoaded({ key: previewKey, shown: { state: "ready", preview } });
+  const shown = usePreview(
+    api,
+    { documentId: shownId, no, key: previewKey },
+    texts.panel.unexpected
+  ) as Shown;
+  // The image it is seen beside; none when it is itself, or went from the list.
+  const beside = documents.find(
+    ({ id }) => id === besideId && besideId !== shownId
+  );
+  const besideShown = usePreview(
+    api,
+    beside === undefined
+      ? null
+      : {
+          documentId: beside.id,
+          key: `${beside.id}:${String(beside.current.no)}`,
         },
-        (error: unknown) => {
-          if (live)
-            setLoaded({
-              key: previewKey,
-              shown: {
-                state: "failed",
-                message: isServiceError(error)
-                  ? error.message
-                  : texts.panel.unexpected,
-              },
-            });
-        }
-      );
-    return () => {
-      live = false;
-    };
-  }, [api, shownId, no, previewKey, texts.panel.unexpected]);
+    texts.panel.unexpected
+  );
 
   useEffect(() => {
     let live = true;
@@ -154,8 +134,6 @@ const AttachmentViewer = ({
     if (next === undefined) return;
     setShownId(next.id);
     setNo(undefined);
-    setActual(false);
-    setRotation(0);
     setFailure(null);
   };
 
@@ -185,27 +163,41 @@ const AttachmentViewer = ({
   const showing = no ?? document.current.no;
   const writable = !document.locked && document.deletedAt === null;
 
-  const body = (): ReactElement => {
-    if (shown.state === "loading") return <Spinner label={words.loading} />;
-    if (shown.state === "failed")
+  /** The day a picture is of: the one written on it, else when it was taken or added. */
+  const dayOf = ({ current, issuedOn }: AttachmentDocument): string =>
+    formatDay(issuedOn ?? current.capturedAt ?? current.createdAt, zone);
+  const others =
+    document.current.kind === "image"
+      ? documents.filter(
+          ({ id, current }) => id !== document.id && current.kind === "image"
+        )
+      : [];
+
+  const pictureOf = (
+    of: AttachmentDocument,
+    seen: Shown,
+    key: string
+  ): ReactElement => {
+    if (seen.state === "loading") return <Spinner label={words.loading} />;
+    if (seen.state === "failed")
       return (
         <Alert tone="danger" title={texts.panel.failed}>
-          {shown.message}
+          {seen.message}
         </Alert>
       );
-    const { preview } = shown;
+    const { preview } = seen;
     if (preview.image !== null)
       return (
-        <div
-          className={`hd-attachment-viewer__stage${actual ? " hd-attachment-viewer__stage--actual" : ""}`}
-        >
-          <img
-            className="hd-attachment-viewer__image"
-            src={preview.image}
-            alt={document.title}
-            data-rotation={rotation}
-          />
-        </div>
+        <ImageStage
+          key={key}
+          image={preview.image}
+          title={of.title}
+          heading={
+            beside === undefined
+              ? undefined
+              : words.compared(of.title, dayOf(of))
+          }
+        />
       );
     return (
       <div className="hd-attachment-viewer__stage hd-attachment-viewer__stage--file">
@@ -285,26 +277,25 @@ const AttachmentViewer = ({
         </>
       }
     >
-      <div className="hd-attachment-viewer" onKeyDown={onKeyDown}>
+      <div
+        className={`hd-attachment-viewer${beside === undefined ? "" : " hd-attachment-viewer--beside"}`}
+        onKeyDown={onKeyDown}
+      >
         <div className="hd-attachment-viewer__main">
-          {shown.state === "ready" && shown.preview.image !== null && (
-            <div className="hd-attachment-viewer__tools">
-              <Button
-                type="button"
-                variant={UIVariant.GHOST}
-                aria-pressed={actual}
-                onClick={() => {
-                  setActual(!actual);
-                }}
-              >
-                {actual ? words.zoomFit : words.zoomActual}
-              </Button>
-              <IconButton
-                icon={<RotateIcon />}
-                label={words.rotate}
-                onClick={() => {
-                  setRotation((rotation + 90) % 360);
-                }}
+          {others.length > 0 && (
+            <div className="hd-attachment-viewer__compare">
+              <span aria-hidden="true">{words.compare}</span>
+              <Select<string>
+                label={words.compare}
+                options={[
+                  { value: "", label: words.compareNone },
+                  ...others.map((each) => ({
+                    value: each.id,
+                    label: words.compareWith(each.title, dayOf(each)),
+                  })),
+                ]}
+                value={beside?.id ?? ""}
+                onChange={setBesideId}
               />
             </div>
           )}
@@ -313,7 +304,15 @@ const AttachmentViewer = ({
               {failure}
             </Alert>
           )}
-          {body()}
+          <div className="hd-attachment-viewer__pictures">
+            {pictureOf(document, shown, previewKey)}
+            {beside !== undefined &&
+              besideShown !== null &&
+              pictureOf(beside, besideShown, beside.id)}
+          </div>
+          {note !== undefined && document.current.kind === "image" && (
+            <p className="hd-attachment-muted">{note}</p>
+          )}
         </div>
         <aside
           className="hd-attachment-viewer__side"

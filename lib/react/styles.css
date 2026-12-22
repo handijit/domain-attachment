@@ -172,8 +172,66 @@
 
 .hd-attachment-viewer__tools {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--hd-space-1);
+}
+
+/* Two pictures side by side take the whole window: the details wait. */
+
+.hd-attachment-viewer--beside {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hd-attachment-viewer--beside > .hd-attachment-viewer__side {
+  display: none;
+}
+
+.hd-attachment-viewer--beside .hd-attachment-viewer__tools {
+  justify-content: flex-start;
+  margin-inline-start: calc(-1 * var(--hd-space-3));
+}
+
+.hd-attachment-viewer__compare {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+  max-width: 480px;
+  margin-block-end: var(--hd-space-3);
+}
+
+.hd-attachment-viewer__compare > :last-child {
+  flex: 1;
+}
+
+.hd-attachment-viewer__pictures {
+  display: flex;
+  flex: 1;
+  gap: var(--hd-space-4);
+}
+
+.hd-attachment-viewer__pictures > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.hd-attachment-viewer__picture {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+}
+
+.hd-attachment-look {
+  display: flex;
+  align-items: center;
+}
+
+.hd-attachment-look__value {
+  min-width: 112px;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  text-align: center;
 }
 
 .hd-attachment-viewer__stage {
@@ -334,5 +392,9 @@
 @media (max-width: 760px) {
   .hd-attachment-viewer {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hd-attachment-viewer__pictures {
+    flex-direction: column;
   }
 }

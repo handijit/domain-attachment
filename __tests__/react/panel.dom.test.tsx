@@ -168,6 +168,27 @@ describe("AttachmentPanel", () => {
     expect(look()).toMatch(/secondary/i);
   });
 
+  test("should say the program's sentence under a picture in the viewer", async () => {
+    const api = createMemoryAttachmentApi();
+    await api.attachBytes({
+      entity: order,
+      files: [{ name: "on.jpg", bytes: jpeg(1) }],
+    });
+    render(
+      <AttachmentPanel
+        api={api}
+        entity={order}
+        viewerNote="Görüntüleme içindir."
+      />
+    );
+    await flush();
+    fireEvent.click(
+      screen.getAllByTestId(/^attachment-card-/)[0] as HTMLElement
+    );
+    await flush();
+    expect(screen.getByText("Görüntüleme içindir.")).toBeTruthy();
+  });
+
   test("should mark the buttons that open a window of the operating system", async () => {
     const api = createMemoryAttachmentApi();
     await seed(api);

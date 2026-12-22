@@ -30,7 +30,7 @@ dialogs, and a React **panel and viewer** built from `@handijitcom/ui`.
 - **No dependencies.** Peers: `@handijitcom/app-kit`, `@handijitcom/data`, `@handijitcom/date`,
   `@handijitcom/tr`; `@handijitcom/ui` and `react` only for the `/react` entry.
 - **Six entries by process**, each built alone (ESM + CJS + types), each within a gzip budget.
-- **179 tests, 100 % statements, branches, functions and lines.**
+- **193 tests, 100 % statements, branches, functions and lines.**
 
 ## Contents
 
@@ -191,9 +191,9 @@ a printed document); `archiveEDocument` (an e-document's XML and PDF, locked); `
 
 ### The page (`/react`)
 
-`<AttachmentPanel api entity categories? defaultCategory? title? timeZone? today? onChange? hasOpenButton? isAddPrimary? />`:
+`<AttachmentPanel api entity categories? defaultCategory? title? timeZone? today? onChange? hasOpenButton? isAddPrimary? viewerNote? />`:
 cards with thumbnails, add by dialog, drag and drop, paste and the scan inbox, the viewer (zoom,
-turn, ← →, versions), editing, new versions, locking, saving a copy, Delete with undo. Inside
+turn, brightness and contrast that change only what is seen, two pictures side by side, ← →, versions), editing, new versions, locking, saving a copy, Delete with undo. Inside
 app-kit's `ReadOnlyProvider` every write is greyed with the reason; viewing stays open. Words:
 `ATTACHMENT_PANEL_TEXTS`, replaced with `<AttachmentTextsProvider texts={…}>`.
 
@@ -298,7 +298,7 @@ void files.sealPlain(); // files of a version before the encryption
 | `sqlite.mjs`   | 13.2 kB | 15.2 kB |
 | `node.mjs`     | 12.0 kB | 13.9 kB |
 | `electron.mjs` | 5.3 kB  | 6.0 kB  |
-| `react.mjs`    | 10.3 kB | 11.8 kB |
+| `react.mjs`    | 12.0 kB | 13.8 kB |
 | `testing.mjs`  | 4.4 kB  | 5.1 kB  |
 
 Every entry ships as ESM (`.mjs`), CommonJS (`.cjs`) and types (`.d.ts`, `.d.mts`); no
