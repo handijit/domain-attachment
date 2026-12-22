@@ -54,6 +54,11 @@ type AttachmentPanelProps = {
   onChange?: (documents: AttachmentDocument[]) => void;
   /** Whether the card of a file that is not an image has an "Aç" button. Default false: the menu's. */
   hasOpenButton?: boolean;
+  /**
+   * Whether "Dosya ekle" is the view's primary button. Default true; false inside a page that has a primary
+   * action of its own (a view has one).
+   */
+  isAddPrimary?: boolean;
   testId?: string;
 };
 
@@ -81,6 +86,7 @@ const AttachmentPanel = ({
   today = todayIso(undefined, timeZone),
   onChange,
   hasOpenButton = false,
+  isAddPrimary = true,
   testId = "attachment-panel",
 }: AttachmentPanelProps): ReactElement => {
   const texts = useAttachmentTexts();
@@ -449,7 +455,7 @@ const AttachmentPanel = ({
           </WriteButton>
         )}
         <WriteButton
-          variant={UIVariant.PRIMARY}
+          variant={isAddPrimary ? UIVariant.PRIMARY : UIVariant.SECONDARY}
           startIcon={<PaperclipIcon />}
           disabled={attachments.busy}
           data-qa-native=""

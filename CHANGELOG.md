@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-22
+
+### Added
+
+- `AttachmentPanel`'s `isAddPrimary`: false draws "Dosya ekle" as a secondary button, for a page that has a
+  primary action of its own. Default true, as before.
+
 ## [1.7.1] - 2026-12-22
 
 ### Fixed

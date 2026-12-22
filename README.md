@@ -191,7 +191,7 @@ a printed document); `archiveEDocument` (an e-document's XML and PDF, locked); `
 
 ### The page (`/react`)
 
-`<AttachmentPanel api entity categories? defaultCategory? title? timeZone? today? onChange? hasOpenButton? />`:
+`<AttachmentPanel api entity categories? defaultCategory? title? timeZone? today? onChange? hasOpenButton? isAddPrimary? />`:
 cards with thumbnails, add by dialog, drag and drop, paste and the scan inbox, the viewer (zoom,
 turn, ← →, versions), editing, new versions, locking, saving a copy, Delete with undo. Inside
 app-kit's `ReadOnlyProvider` every write is greyed with the reason; viewing stays open. Words:

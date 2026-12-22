@@ -154,6 +154,20 @@ describe("AttachmentPanel", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("should leave the primary button to a page that has its own", async () => {
+    const api = createMemoryAttachmentApi();
+    const view = render(<AttachmentPanel api={api} entity={order} />);
+    await flush();
+    const look = (): string =>
+      screen.getByRole("button", { name: T.add }).className;
+    const primary = look();
+    view.rerender(
+      <AttachmentPanel api={api} entity={order} isAddPrimary={false} />
+    );
+    expect(look()).not.toBe(primary);
+    expect(look()).toMatch(/secondary/i);
+  });
+
   test("should mark the buttons that open a window of the operating system", async () => {
     const api = createMemoryAttachmentApi();
     await seed(api);
