@@ -1,5 +1,12 @@
 import { DataError } from "@handijitcom/data";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import type { AttachmentDocument, AttachOutcome } from "../../lib/index";
@@ -175,10 +182,12 @@ describe("AttachmentViewer", () => {
     await flush();
     expect(viewer.querySelector(".hd-attachment-viewer__image")).toBeNull();
     fireEvent.click(within(viewer).getByRole("button", { name: V.newVersion }));
-    await flush();
-    expect(onVersionAdded).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "added" })
-    );
+    // The file is hashed off the page's own turn.
+    await waitFor(() => {
+      expect(onVersionAdded).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "added" })
+      );
+    });
     expect(onChanged).toHaveBeenCalledTimes(1);
     picks = [];
     fireEvent.click(within(viewer).getByRole("button", { name: V.newVersion }));
