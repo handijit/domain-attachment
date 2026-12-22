@@ -91,7 +91,7 @@ const DocumentEditDialog = ({
       testId="attachment-edit"
       footer={
         <>
-          <Button variant={UIVariant.SECONDARY} onClick={onClose}>
+          <Button type="button" variant={UIVariant.SECONDARY} onClick={onClose}>
             {texts.cancel}
           </Button>
           <Button

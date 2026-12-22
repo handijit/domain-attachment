@@ -255,6 +255,7 @@ const AttachmentViewer = ({
           />
           <span className="hd-attachment-spacer" />
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             startIcon={<SaveIcon />}
             data-qa-native=""
@@ -268,6 +269,7 @@ const AttachmentViewer = ({
             {texts.panel.saveAs}
           </Button>
           <Button
+            type="button"
             variant={UIVariant.PRIMARY}
             startIcon={<ExternalIcon />}
             data-qa-native=""
@@ -288,6 +290,7 @@ const AttachmentViewer = ({
           {shown.state === "ready" && shown.preview.image !== null && (
             <div className="hd-attachment-viewer__tools">
               <Button
+                type="button"
                 variant={UIVariant.GHOST}
                 aria-pressed={actual}
                 onClick={() => {
@@ -375,6 +378,7 @@ const AttachmentViewer = ({
                 ) : (
                   <span className="hd-attachment-versions__actions">
                     <WriteButton
+                      type="button"
                       variant={UIVariant.GHOST}
                       disabled={!writable}
                       onClick={() =>
@@ -392,6 +396,7 @@ const AttachmentViewer = ({
                       {words.makeCurrent}
                     </WriteButton>
                     <WriteButton
+                      type="button"
                       variant={UIVariant.GHOST}
                       disabled={!writable}
                       aria-label={words.deleteVersion(item.no)}
@@ -415,6 +420,7 @@ const AttachmentViewer = ({
             ))}
           </ol>
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             disabled={!writable}
             data-qa-native=""

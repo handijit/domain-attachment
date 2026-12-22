@@ -90,13 +90,14 @@ const ScanInboxDialog = ({
       testId="attachment-scans"
       footer={
         <>
-          <Button variant={UIVariant.GHOST} onClick={load}>
+          <Button type="button" variant={UIVariant.GHOST} onClick={load}>
             {words.refresh}
           </Button>
-          <Button variant={UIVariant.SECONDARY} onClick={onClose}>
+          <Button type="button" variant={UIVariant.SECONDARY} onClick={onClose}>
             {words.cancel}
           </Button>
           <Button
+            type="button"
             variant={UIVariant.PRIMARY}
             disabled={chosen.size === 0}
             onClick={() => {

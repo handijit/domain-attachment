@@ -223,7 +223,11 @@ const AttachmentPanel = ({
         <Alert
           tone="warning"
           action={
-            <Button variant={UIVariant.GHOST} onClick={() => setRefused(false)}>
+            <Button
+              type="button"
+              variant={UIVariant.GHOST}
+              onClick={() => setRefused(false)}
+            >
               {words.dismiss}
             </Button>
           }
@@ -233,7 +237,11 @@ const AttachmentPanel = ({
       );
     if (notice === null) return null;
     const close = (
-      <Button variant={UIVariant.GHOST} onClick={attachments.dismissNotice}>
+      <Button
+        type="button"
+        variant={UIVariant.GHOST}
+        onClick={attachments.dismissNotice}
+      >
         {words.dismiss}
       </Button>
     );
@@ -243,6 +251,7 @@ const AttachmentPanel = ({
           tone="info"
           action={
             <Button
+              type="button"
               variant={UIVariant.GHOST}
               onClick={() => void attachments.undoRemove()}
             >
@@ -297,6 +306,7 @@ const AttachmentPanel = ({
           description={attachments.loadError}
           action={
             <Button
+              type="button"
               variant={UIVariant.SECONDARY}
               onClick={() => void attachments.refresh()}
             >
@@ -385,6 +395,7 @@ const AttachmentPanel = ({
               {hasOpenButton && document.current.kind !== "image" && (
                 <span className="hd-attachment-card__action">
                   <Button
+                    type="button"
                     variant={UIVariant.SECONDARY}
                     aria-label={words.openNamed(document.title)}
                     disabled={document.fileProblem !== undefined}
@@ -445,6 +456,7 @@ const AttachmentPanel = ({
         {attachments.busy && <Spinner size="sm" label={words.busy} />}
         {api.scans !== undefined && (
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             startIcon={<ScanIcon />}
             onClick={() => {
@@ -455,6 +467,7 @@ const AttachmentPanel = ({
           </WriteButton>
         )}
         <WriteButton
+          type="button"
           variant={isAddPrimary ? UIVariant.PRIMARY : UIVariant.SECONDARY}
           startIcon={<PaperclipIcon />}
           disabled={attachments.busy}
