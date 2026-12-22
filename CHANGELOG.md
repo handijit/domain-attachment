@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-12-22
+
+### Fixed
+
+- `AttachmentPanel` with documents in it: the list stands a full step (16 px) under the header, and a
+  document is a tile without a frame of its own, so its picture, words and buttons line up with the
+  page's card instead of touching the edge of a card inside it.
+
 ## [1.9.2] - 2026-12-22
 
 ### Fixed

@@ -24,7 +24,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-3);
+  gap: var(--hd-space-4);
 }
 
 .hd-attachment-panel__header {
@@ -61,12 +61,12 @@
   padding-inline-start: var(--hd-space-4);
 }
 
-/* The cards. */
+/* The documents: tiles without a frame of their own; the panel stands in the page's card. */
 
 .hd-attachment-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: var(--hd-space-3);
+  gap: var(--hd-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -76,16 +76,14 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius-md);
-  background: var(--hd-bg-surface);
+  gap: var(--hd-space-2);
 }
 
 .hd-attachment-card__open {
   display: flex;
   flex-direction: column;
   gap: var(--hd-space-1);
-  padding: var(--hd-space-2);
+  padding: 0;
   border: 0;
   border-radius: var(--hd-radius-md);
   background: transparent;
@@ -105,7 +103,8 @@
   justify-content: center;
   height: 112px;
   overflow: hidden;
-  border-radius: var(--hd-radius-sm);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
   background: var(--hd-bg-inset);
   color: var(--hd-text-3);
 }
@@ -132,7 +131,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--hd-space-1);
-  padding: 0 var(--hd-space-2) var(--hd-space-2);
 }
 
 .hd-attachment-card__badges:empty {
@@ -141,14 +139,12 @@
 
 .hd-attachment-card__problem {
   margin: 0;
-  padding: 0 var(--hd-space-2) var(--hd-space-2);
   color: var(--hd-text-2);
   font-size: var(--hd-type-caption-size);
 }
 
 .hd-attachment-card__action {
   margin-top: auto;
-  padding: 0 var(--hd-space-2) var(--hd-space-2);
 }
 
 .hd-attachment-card > [role="presentation"],
