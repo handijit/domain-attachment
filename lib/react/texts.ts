@@ -73,6 +73,8 @@ type AttachmentPanelTexts = {
     category: string;
     categoryNone: string;
     note: string;
+    number: string;
+    issuedOn: string;
     expiresOn: string;
     expiresHint: string;
     save: string;
@@ -167,6 +169,8 @@ const ATTACHMENT_PANEL_TEXTS: AttachmentPanelTexts = {
     category: "Tür",
     categoryNone: "Türü yok",
     note: "Not",
+    number: "Belge no",
+    issuedOn: "Veriliş tarihi",
     expiresOn: "Son geçerlilik tarihi",
     expiresHint:
       "Ruhsat, sertifika gibi süreli belgeler için; boş bırakılabilir.",

@@ -1,6 +1,8 @@
 import {
   Button,
   Field,
+  FormGrid,
+  FormGridItem,
   Input,
   Modal,
   Select,
@@ -13,6 +15,7 @@ import type { FormEvent, ReactElement } from "react";
 import {
   MAX_CATEGORY,
   MAX_NOTE,
+  MAX_NUMBER,
   MAX_TITLE,
 } from "@handijitcom/domain-attachment";
 import type {
@@ -36,7 +39,7 @@ type DocumentEditDialogProps = {
 
 const NONE = "\u0000";
 
-/** The dialog that edits a document's name, type, note and expiry day. */
+/** The dialog that edits a document's name, type, number, issue and expiry days and note. */
 const DocumentEditDialog = ({
   document,
   categories,
@@ -48,6 +51,8 @@ const DocumentEditDialog = ({
   const [title, setTitle] = useState(document.title);
   const [category, setCategory] = useState(document.category);
   const [note, setNote] = useState(document.note);
+  const [number, setNumber] = useState(document.number);
+  const [issuedOn, setIssuedOn] = useState(document.issuedOn ?? "");
   const [expiresOn, setExpiresOn] = useState(document.expiresOn ?? "");
   const [error, setError] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
@@ -63,6 +68,8 @@ const DocumentEditDialog = ({
       title: title.trim(),
       category: category.trim(),
       note: note.trim(),
+      number: number.trim(),
+      issuedOn: issuedOn === "" ? null : issuedOn,
       expiresOn: expiresOn === "" ? null : expiresOn,
     });
     setSaving(false);
@@ -153,18 +160,48 @@ const DocumentEditDialog = ({
             }}
           />
         )}
-        <Field label={texts.expiresOn} hint={texts.expiresHint}>
+        <Field label={texts.number}>
           {(props) => (
             <Input
               {...props}
-              type="date"
-              value={expiresOn}
+              value={number}
+              maxLength={MAX_NUMBER}
               onChange={(event) => {
-                setExpiresOn(event.target.value);
+                setNumber(event.target.value);
               }}
             />
           )}
         </Field>
+        <FormGrid>
+          <FormGridItem span={6}>
+            <Field label={texts.issuedOn}>
+              {(props) => (
+                <Input
+                  {...props}
+                  type="date"
+                  value={issuedOn}
+                  onChange={(event) => {
+                    setIssuedOn(event.target.value);
+                  }}
+                />
+              )}
+            </Field>
+          </FormGridItem>
+          <FormGridItem span={6}>
+            <Field label={texts.expiresOn} hint={texts.expiresHint}>
+              {(props) => (
+                <Input
+                  {...props}
+                  type="date"
+                  value={expiresOn}
+                  onChange={(event) => {
+                    setExpiresOn(event.target.value);
+                  }}
+                />
+              )}
+            </Field>
+          </FormGridItem>
+        </FormGrid>
         <Field label={texts.note}>
           {(props) => (
             <Textarea

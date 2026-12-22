@@ -338,12 +338,20 @@ describe("DocumentEditDialog", () => {
     fireEvent.change(within(dialog).getByLabelText(E.note), {
       target: { value: " yeni not " },
     });
+    fireEvent.change(within(dialog).getByLabelText(E.number), {
+      target: { value: " AB 123456 " },
+    });
+    fireEvent.change(within(dialog).getByLabelText(E.issuedOn), {
+      target: { value: "2026-01-01" },
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: E.save }));
     await flush();
     expect(onSave).toHaveBeenCalledWith({
       title: "Araç ruhsatı",
       category: "eski-tur",
       note: "yeni not",
+      number: "AB 123456",
+      issuedOn: "2026-01-01",
       expiresOn: null,
     });
     expect(onClose).toHaveBeenCalled();
@@ -372,6 +380,8 @@ describe("DocumentEditDialog", () => {
       title: "A",
       category: "fatura",
       note: "",
+      number: "",
+      issuedOn: null,
       expiresOn: "2027-02-01",
     });
     expect(onClose).not.toHaveBeenCalled();

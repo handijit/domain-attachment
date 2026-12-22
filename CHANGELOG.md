@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-22
+
+### Added
+
+- The document's window asks for its number ("Belge no") and the day it was issued ("Veriliş tarihi"): the record
+  kept both and no screen wrote them. New texts `edit.number` and `edit.issuedOn`.
+
 ## [1.9.3] - 2026-12-22
 
 ### Fixed
