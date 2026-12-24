@@ -201,6 +201,38 @@ describe("required documents", () => {
       requiredDocumentsStatus({ required: [], documents: [], today })
     ).toEqual({ missing: [], expired: [], complete: true });
   });
+
+  test("should ask for the file unless the type is marked withoutFile", () => {
+    const bare = (category: string, expiresOn: string | null = null) =>
+      documentOf({ category, expiresOn, current: null });
+    const check = (
+      required: Parameters<typeof requiredDocumentsStatus>[0]["required"]
+    ) =>
+      requiredDocumentsStatus({
+        required,
+        documents: [bare("riza"), bare("lisans", "2027-01-01")],
+        today: "2026-11-14",
+      });
+    expect(check(["riza", { category: "lisans", withoutFile: true }])).toEqual({
+      missing: ["riza"],
+      expired: [],
+      complete: false,
+    });
+    // Safe by default, marked or not.
+    expect(check([{ category: "lisans" }]).missing).toEqual(["lisans"]);
+    // Its days still count.
+    expect(
+      requiredDocumentsStatus({
+        required: [{ category: "lisans", withoutFile: true }],
+        documents: [bare("lisans", "2026-11-13")],
+        today: "2026-11-14",
+      }).expired
+    ).toHaveLength(1);
+    // Named twice, the stricter one counts, in either order.
+    const marked = { category: "lisans", withoutFile: true };
+    expect(check([marked, "lisans"]).missing).toEqual(["lisans"]);
+    expect(check(["lisans", marked]).missing).toEqual(["lisans"]);
+  });
 });
 
 describe("textSnippet", () => {

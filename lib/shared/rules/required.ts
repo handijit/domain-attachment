@@ -1,4 +1,5 @@
 import type { AttachmentDocument } from "../../types/document";
+import type { RequiredDocument } from "../../types/records";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,7 +21,7 @@ const daysRemaining = (expiresOn: string, today: string): number =>
 /** One record's required document types against its documents (`requiredDocumentsStatus`). */
 type RequiredCheck = {
   /** The required types (`category`), in the order they are shown. */
-  required: readonly string[];
+  required: readonly RequiredDocument[];
   /** The record's documents; those in the bin are left out. */
   documents: readonly AttachmentDocument[];
   /** `YYYY-MM-DD`. */
@@ -28,10 +29,28 @@ type RequiredCheck = {
 };
 
 /**
+ * Whether a document in use stands for a required type, whatever its expiry day. A type asks for the
+ * file itself unless its definition says `withoutFile`: a signed consent is the paper, a licence is
+ * also its number and its day.
+ */
+const isHeldFor = (
+  requirement: RequiredDocument,
+  document: AttachmentDocument
+): boolean => {
+  const { category, withoutFile = false } =
+    typeof requirement === "string" ? { category: requirement } : requirement;
+  return (
+    document.deletedAt === null &&
+    document.category === category &&
+    (withoutFile || document.current !== null)
+  );
+};
+
+/**
  * Which required types a record lacks and which have run out: a type is met by a document in
  * use without an expiry day or expiring on `today` or later; a type whose every document ran
- * out answers the one that ran out last. A document written down before its file is there meets its
- * type like any other: the paper exists, its file comes later. The pure half of the store's `requiredDocuments`.
+ * out answers the one that ran out last. A document written down before its file is there meets only
+ * a type marked `withoutFile` (`isHeldFor`). The pure half of the store's `requiredDocuments`.
  */
 const requiredDocumentsStatus = ({
   required,
@@ -44,10 +63,21 @@ const requiredDocumentsStatus = ({
 } => {
   const missing: string[] = [];
   const expired: AttachmentDocument[] = [];
-  for (const category of new Set(required)) {
-    const held = documents.filter(
-      (document) =>
-        document.deletedAt === null && document.category === category
+  const byCategory = new Map<string, RequiredDocument>();
+  for (const requirement of required) {
+    const category =
+      typeof requirement === "string" ? requirement : requirement.category;
+    // Named twice, the one that asks for the file counts.
+    const before = byCategory.get(category);
+    if (
+      before === undefined ||
+      (typeof before !== "string" && before.withoutFile === true)
+    )
+      byCategory.set(category, requirement);
+  }
+  for (const [category, requirement] of byCategory) {
+    const held = documents.filter((document) =>
+      isHeldFor(requirement, document)
     );
     if (held.length === 0) {
       missing.push(category);
@@ -75,4 +105,4 @@ const requiredDocumentsStatus = ({
 };
 
 export type { RequiredCheck };
-export { daysRemaining, requiredDocumentsStatus };
+export { daysRemaining, isHeldFor, requiredDocumentsStatus };

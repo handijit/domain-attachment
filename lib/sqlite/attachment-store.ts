@@ -55,6 +55,7 @@ import type {
   NewRegistryEntry,
   NewVersion,
   RegistryDirection,
+  RequiredDocument,
   StoredFile,
   TextSnippet,
   VersionId,
@@ -1225,15 +1226,25 @@ const createAttachmentStore = (
       throw new TypeError(
         "requiredDocuments.requirements: expected { <record type>: [types] }"
       );
-    const categories = (value: unknown, where: string): string[] => {
+    const categories = (value: unknown, where: string): RequiredDocument[] => {
       if (!Array.isArray(value))
         throw new TypeError(`${where}: expected a list of document types`);
-      return value.map((category, index) =>
-        parseText(category, `${where}[${String(index)}]`, {
-          max: MAX_CATEGORY,
-          required: true,
-        })
-      );
+      return value.map((given: unknown, index) => {
+        const at = `${where}[${String(index)}]`;
+        const isMarked = typeof given === "object" && given !== null;
+        const { category, withoutFile } = (
+          isMarked ? given : { category: given }
+        ) as { category: unknown; withoutFile?: unknown };
+        if (withoutFile !== undefined && typeof withoutFile !== "boolean")
+          throw new TypeError(`${at}.withoutFile: expected true or false`);
+        return {
+          category: parseText(category, at, {
+            max: MAX_CATEGORY,
+            required: true,
+          }),
+          withoutFile: withoutFile ?? false,
+        };
+      });
     };
     return input.entities.map((given, index) => {
       const where = `requiredDocuments.entities[${String(index)}]`;

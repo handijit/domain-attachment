@@ -111,9 +111,17 @@ type TextMatch = {
   documents: AttachmentDocument[];
 };
 
+/**
+ * A document type a record must have: its `category`, or with it whether a document whose file is not
+ * there meets it. `withoutFile` is for papers followed by their number and days (a licence, a health
+ * report, a policy); without it the file is asked for, as a signed consent needs.
+ */
+type RequiredDocument =
+  string | { readonly category: string; readonly withoutFile?: boolean };
+
 /** A record whose required documents are checked; `required` overrides its type's list. */
 type RequiredEntity = EntityRef & {
-  required?: readonly string[];
+  required?: readonly RequiredDocument[];
 };
 
 /** What `requiredDocuments` checks. */
@@ -121,7 +129,7 @@ type RequiredDocumentsQuery = {
   /** At most 1000 records. */
   entities: readonly RequiredEntity[];
   /** The document types (`category`) each record type must have, the sector's list. */
-  requirements?: Readonly<Record<string, readonly string[]>>;
+  requirements?: Readonly<Record<string, readonly RequiredDocument[]>>;
   /** The day the check is made for, `YYYY-MM-DD`: a document is valid through its expiry day. */
   today: string;
 };
@@ -129,7 +137,7 @@ type RequiredDocumentsQuery = {
 /** One record's required documents: the types it lacks and those whose every document ran out. */
 type RequiredDocumentsStatus = {
   entity: EntityRef;
-  /** Required types with no document in use, in the list's order. */
+  /** Required types with no document in use that meets them, in the list's order. */
   missing: string[];
   /** For each required type whose documents all ran out, the one that ran out last. */
   expired: AttachmentDocument[];
@@ -336,6 +344,7 @@ export type {
   NewRegistryEntry,
   NewVersion,
   RegistryQuery,
+  RequiredDocument,
   RequiredDocumentsQuery,
   RequiredDocumentsStatus,
   RequiredEntity,

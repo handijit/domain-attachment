@@ -8,7 +8,7 @@ import {
   RECORDS_CHANNEL,
   storedFileName,
 } from "../../lib/index";
-import type { StoredFile } from "../../lib/index";
+import type { RequiredDocument, StoredFile } from "../../lib/index";
 import { createAttachmentStore } from "../../lib/sqlite";
 import { dataPortOf } from "../support/data-port";
 import { entity, uid } from "../support/ids";
@@ -635,6 +635,18 @@ describe("files, duplicates and required documents", () => {
       { id: coach.id, missing: [], expired: [], complete: true },
       { id: other.id, missing: ["veli_izin"], expired: [], complete: false },
     ]);
+    // A type marked `withoutFile` is met by the paper's number and day alone.
+    store.createDocument({ entity: coach, title: "Belge", category: "lisans" });
+    const lacks = (required: RequiredDocument) =>
+      store.requiredDocuments({
+        entities: [{ ...coach, required: [required] }],
+        today: "2026-11-14",
+      })[0]?.missing;
+    expect(lacks("lisans")).toEqual(["lisans"]);
+    expect(lacks({ category: "lisans", withoutFile: true })).toEqual([]);
+    expect(() =>
+      lacks({ category: "lisans", withoutFile: 1 as never })
+    ).toThrow(/withoutFile: expected true or false/);
     // Without requirements, nothing is required.
     expect(
       store.requiredDocuments({ entities: [athlete], today: "2026-11-14" })[0]

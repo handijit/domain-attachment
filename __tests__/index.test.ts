@@ -55,6 +55,7 @@ const PURE_EXPORTS = [
   "isAttachmentError",
   "isAttachmentFileName",
   "isContentHash",
+  "isHeldFor",
   "looksLikePdf",
   "looksLikeXml",
   "pairByAngle",

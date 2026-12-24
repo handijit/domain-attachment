@@ -97,6 +97,7 @@ export type { AttachmentLimits } from "./shared/rules/limits";
 export { hasFile } from "./shared/rules/has-file";
 export {
   daysRemaining,
+  isHeldFor,
   requiredDocumentsStatus,
 } from "./shared/rules/required";
 export type { RequiredCheck } from "./shared/rules/required";
@@ -147,6 +148,7 @@ export type {
   NewRegistryEntry,
   NewVersion,
   RegistryQuery,
+  RequiredDocument,
   RequiredDocumentsQuery,
   RequiredDocumentsStatus,
   RequiredEntity,

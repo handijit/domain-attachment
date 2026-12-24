@@ -162,7 +162,7 @@ No entry imports Electron: the program passes `dialog`, `shell` and `nativeImage
 | `getDocument`, `listDocuments({ entity, includeDeleted?, tag? })`, `listVersions`, `findByContent`, `countDocuments`, `search`, `pageDocuments`, `listExpiring`, `documentsWithFile` | reads                                                                                                                     |
 | `copyDocuments({ from, to })`                                                                                                                                                        | an offer's documents onto the invoice made from it; nothing stored twice                                                  |
 | `setExtractedText`, `extractedText`, `searchText({ text, entityTypes?, limit? })`, `rebuildTextIndex()`                                                                              | the local OCR text and the full-text index (FTS5) with snippets                                                           |
-| `requiredDocuments({ entities, requirements?, today })`                                                                                                                              | each record's missing and expired required types                                                                          |
+| `requiredDocuments({ entities, requirements?, today })`                                                                                                                              | each record's missing and expired required types; a type is its name, or `{ category, withoutFile }`                      |
 | `listRegistry`, `nextRegistryNo`, `cancelRegistry`                                                                                                                                   | the correspondence registry                                                                                               |
 | `disposeDocument({ documentId, reason })`                                                                                                                                            | destruction a disposal list approved (tombstones, a redacted journal); the bin is never emptied otherwise                 |
 | `pruneFiles({ olderThan?, keep? })`, `fileNames()`                                                                                                                                   | forget unreferenced contents; every stored name the records use                                                           |
@@ -203,7 +203,7 @@ app-kit's `ReadOnlyProvider` every write is greyed with the reason; viewing stay
 
 `safeFileName`, `uniqueFileNames` (names apart as NTFS and APFS compare them), `resolveFileType`
 (bytes first, executables refused), `readExifDate`, `pairByAngle`, `daysRemaining`,
-`requiredDocumentsStatus`, `textSnippet`, `attachmentRows`, `parseEttn`, `looksLikeXml`,
+`requiredDocumentsStatus`, `isHeldFor`, `textSnippet`, `attachmentRows`, `parseEttn`, `looksLikeXml`,
 `looksLikePdf`, and the input checks `parse*`.
 
 ## Refusals
@@ -234,16 +234,16 @@ keeps its class, code and details (`ATTACHMENT_ERROR_REVIVERS`).
 
 ## Semantics
 
-| Input                                                   | Result                                                                                                                      |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| the same content twice on one record                    | `existing` (unless `duplicates: "allow"`); on another record, stored once (`deduplicated`)                                  |
-| a document without its file                             | `current` is null, `versionCount` 0; its expiry day is listed and it meets its required type; its first version is number 1 |
-| `fatura.pdf.exe`, a `.bat`, a macro-enabled Office file | `blockedType`, whatever the bytes                                                                                           |
-| a JPEG photo larger than `imageMaxSide`                 | re-encoded down when that makes it smaller; a scan is kept whole                                                            |
-| EXIF `DateTimeOriginal` without an offset               | read in `timeZone`; with `OffsetTimeOriginal` at that offset; an impossible date is null                                    |
-| `İ`, `ı`, `ş` in a search                               | folded as data's `searchText` (`ışık` finds `IŞIK`)                                                                         |
-| a document in the bin                                   | kept with its versions and files until `disposeDocument`                                                                    |
-| a removed version's number                              | never given again                                                                                                           |
+| Input                                                   | Result                                                                                                                                                                            |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the same content twice on one record                    | `existing` (unless `duplicates: "allow"`); on another record, stored once (`deduplicated`)                                                                                        |
+| a document without its file                             | `current` is null, `versionCount` 0; its expiry day is listed; it meets a required type only when that is marked `{ category, withoutFile: true }`; its first version is number 1 |
+| `fatura.pdf.exe`, a `.bat`, a macro-enabled Office file | `blockedType`, whatever the bytes                                                                                                                                                 |
+| a JPEG photo larger than `imageMaxSide`                 | re-encoded down when that makes it smaller; a scan is kept whole                                                                                                                  |
+| EXIF `DateTimeOriginal` without an offset               | read in `timeZone`; with `OffsetTimeOriginal` at that offset; an impossible date is null                                                                                          |
+| `İ`, `ı`, `ş` in a search                               | folded as data's `searchText` (`ışık` finds `IŞIK`)                                                                                                                               |
+| a document in the bin                                   | kept with its versions and files until `disposeDocument`                                                                                                                          |
+| a removed version's number                              | never given again                                                                                                                                                                 |
 
 ## In a Han Dijit program
 

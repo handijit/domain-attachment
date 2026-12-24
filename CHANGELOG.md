@@ -17,10 +17,13 @@ All notable changes to this package are documented here. The format follows
 ### Added
 
 - A document whose file is not there yet is written down with its type, number and days ("Dosyasız ekle"): its
-  expiry day is watched, it meets its required type, and its file is added later as its first version
+  expiry day is watched, and its file is added later as its first version
   ("Dosyasını ekle"). `createDocument` takes no `file`, the service and the page have `create`, and opening
   such a document is refused with `noFile`. `AttachmentPanel canAddWithoutFile={false}` leaves it out where only
   pictures are kept.
+- A required type asks for the file itself, as before. One followed by its number and days (a licence, a health
+  report, a policy) is marked `{ category, withoutFile: true }` in `requiredDocuments` and
+  `requiredDocumentsStatus`: a document without its file then meets it. `isHeldFor` answers it for one document.
 
 ## [1.12.0] - 2026-12-23
 
