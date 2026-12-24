@@ -18,6 +18,7 @@ import {
   createFileStore,
   relocateFilesFolder,
 } from "../../lib/node";
+import { currentOf } from "../support/documents";
 import { jpeg, pdf, text } from "../support/files";
 import { tempFolder } from "../support/folders";
 import { entity } from "../support/ids";
@@ -195,8 +196,10 @@ describe("the service over an encrypted store", () => {
       expect(plainFiles(files.directory, bytes)).toEqual([]);
     // The OS thumbnailer keeps a cache of its own: it never sees an encrypted store's files.
     expect(thumbnail).not.toHaveBeenCalled();
-    expect(image.current.thumbnail).toBe(thumbnailFileName(image.current.hash));
-    expect(report.current.thumbnail).toBeNull();
+    expect(image.current?.thumbnail).toBe(
+      thumbnailFileName(currentOf(image).hash)
+    );
+    expect(report.current?.thumbnail).toBeNull();
     const shown = await service.preview({ documentId: image.id });
     expect(shown.image).toBe(
       `data:image/jpeg;base64,${Buffer.from(photo).toString("base64")}`

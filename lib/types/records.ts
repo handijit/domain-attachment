@@ -55,10 +55,10 @@ type NewRegistryEntry = {
   expectedNo?: string;
 };
 
-/** A new document on a record, with its first version. */
+/** A new document on a record, with its first version or, before its file is there, without one. */
 type NewDocument = {
   entity: EntityRef;
-  /** Default: the file name without its extension. */
+  /** Default: the file name without its extension; required without a file. */
   title?: string;
   category?: string;
   note?: string;
@@ -71,7 +71,8 @@ type NewDocument = {
   takenOn?: string | null;
   /** Makes the document an entry of the correspondence registry, numbered in the same write. */
   registry?: NewRegistryEntry;
-  file: NewVersion;
+  /** Absent: the file comes later, with `addVersion`. */
+  file?: NewVersion;
   /** The most documents in use the record may have (the service's limit); 0 or absent = none. */
   maxDocuments?: number;
 };
@@ -218,7 +219,8 @@ type AttachmentRecords = {
   search: (input: DocumentSearch) => AttachmentDocument[];
   /**
    * Copies a record's documents in use to another record (an offer turned into an invoice):
-   * each copy starts at version 1 with the source's current file; nothing is stored twice.
+   * each copy starts at version 1 with the source's current file (without one, if the source has
+   * none); nothing is stored twice.
    */
   copyDocuments: (input: {
     from: EntityRef;

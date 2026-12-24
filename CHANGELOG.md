@@ -6,6 +6,22 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
+### Changed
+
+- **Breaking:** `AttachmentDocument.current` is null while a document has no file. `hasFile(document)` tells the
+  two apart (`DocumentWithFile`). No schema step: the documents of an earlier version all have theirs.
+- **Breaking:** `AttachmentPageService` and `AttachmentApi` have `create`; the bridge carries it.
+
+### Added
+
+- A document whose file is not there yet is written down with its type, number and days ("Dosyasız ekle"): its
+  expiry day is watched, it meets its required type, and its file is added later as its first version
+  ("Dosyasını ekle"). `createDocument` takes no `file`, the service and the page have `create`, and opening
+  such a document is refused with `noFile`. `AttachmentPanel canAddWithoutFile={false}` leaves it out where only
+  pictures are kept.
+
 ## [1.12.0] - 2026-12-23
 
 ### Added

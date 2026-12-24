@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
 
+import { hasFile } from "@handijitcom/domain-attachment";
 import type {
   AttachOutcome,
   AttachmentApi,
@@ -59,7 +60,7 @@ type AttachmentViewerProps = {
  */
 const AttachmentViewer = ({
   api,
-  documents,
+  documents: listed,
   documentId,
   timeZone,
   note,
@@ -76,6 +77,8 @@ const AttachmentViewer = ({
   const [versions, setVersions] = useState<AttachmentVersion[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
 
+  // One written down before its file is there has nothing to see.
+  const documents = listed.filter(hasFile);
   const index = documents.findIndex((document) => document.id === shownId);
   const document = documents[index];
   const versionKey =

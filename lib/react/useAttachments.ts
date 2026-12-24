@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isServiceError } from "@handijitcom/data";
+import { hasFile } from "@handijitcom/domain-attachment";
 import type {
   AttachOutcome,
   AttachmentApi,
@@ -150,8 +151,9 @@ const useAttachments = ({
     const wanted = [
       ...new Set(
         documents
-          .filter((document) => HAS_THUMBNAIL.has(document.current.kind))
-          .map((document) => document.current.hash)
+          .filter(hasFile)
+          .filter(({ current: file }) => HAS_THUMBNAIL.has(file.kind))
+          .map(({ current: file }) => file.hash)
           .filter((hash) => !requested.current.has(hash))
       ),
     ];

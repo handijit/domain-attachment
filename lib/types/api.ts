@@ -1,6 +1,7 @@
 import type {
   AttachmentDocument,
   AttachmentVersion,
+  DocumentDetails,
   DocumentPatch,
   DocumentRef,
   EntityRef,
@@ -37,6 +38,7 @@ type AttachmentRefusal =
   | "currentVersion"
   | "unreadable"
   | "fileMissing"
+  | "noFile"
   | "openFailed"
   | "openBlocked"
   | "noScanInbox"
@@ -146,6 +148,15 @@ type AttachmentPageService = {
       files: readonly BytesFile[];
     } & AttachOptions
   ) => Promise<AttachOutcome[]>;
+  /**
+   * Writes down a document whose file is not there yet: its name, type, number and days, watched
+   * like any other's. `pickVersion` and `addVersionBytes` add the file later.
+   */
+  create: (
+    input: DocumentDetails & {
+      entity: EntityRef;
+    }
+  ) => Promise<AttachmentDocument>;
   /** Opens the OS file dialog for a new version; null when cancelled. */
   pickVersion: (
     input: DocumentRef & {

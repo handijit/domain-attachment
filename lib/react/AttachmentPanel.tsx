@@ -20,6 +20,7 @@ import type {
   ReactElement,
 } from "react";
 
+import { hasFile } from "@handijitcom/domain-attachment";
 import type {
   BytesFile,
   AttachmentApi,
@@ -60,6 +61,11 @@ type AttachmentPanelProps = {
    * action of its own (a view has one).
    */
   isAddPrimary?: boolean;
+  /**
+   * Whether a document whose file is not there yet can be written down ("Dosyasız ekle"): its type,
+   * number and days are kept and its file added later. Default true; false in a panel of pictures.
+   */
+  canAddWithoutFile?: boolean;
   /** A sentence under a picture in the viewer (a clinic's "Görüntüleme içindir."). Default none. */
   viewerNote?: string;
   testId?: string;
@@ -90,6 +96,7 @@ const AttachmentPanel = ({
   onChange,
   hasOpenButton = false,
   isAddPrimary = true,
+  canAddWithoutFile = true,
   viewerNote,
   testId = "attachment-panel",
 }: AttachmentPanelProps): ReactElement => {
@@ -114,6 +121,7 @@ const AttachmentPanel = ({
   const zone = timeZone === undefined ? {} : { timeZone };
   const [viewing, setViewing] = useState<string | null>(null);
   const [editing, setEditing] = useState<AttachmentDocument | null>(null);
+  const [isWriting, setIsWriting] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [refused, setRefused] = useState(false);
   const extras =
@@ -145,9 +153,22 @@ const AttachmentPanel = ({
     addBytes(files);
   };
 
+  const isWritable = (document: AttachmentDocument): boolean =>
+    readOnly === null && !document.locked;
+
+  /** Another version; the first one of a document written down without its file. */
+  const addVersion = (document: AttachmentDocument): void =>
+    void attachments.attach(async () => {
+      const outcome = await api.pickVersion({
+        documentId: document.id,
+        version: document.version,
+      });
+      return outcome === null ? [] : [outcome];
+    });
+
   const menuOf = (document: AttachmentDocument): MenuItem[] => {
-    const writable = readOnly === null && !document.locked;
-    return [
+    const writable = isWritable(document);
+    const ofFile: MenuItem[] = [
       {
         id: "view",
         label: words.view,
@@ -172,6 +193,9 @@ const AttachmentPanel = ({
             api.saveAs({ documentId: document.id })
           ),
       },
+    ];
+    return [
+      ...(hasFile(document) ? ofFile : []),
       {
         id: "edit",
         label: words.edit,
@@ -182,16 +206,11 @@ const AttachmentPanel = ({
       },
       {
         id: "version",
-        label: words.newVersion,
+        label: hasFile(document) ? words.newVersion : words.addFile,
         isDisabled: !writable,
-        onSelect: () =>
-          void attachments.attach(async () => {
-            const outcome = await api.pickVersion({
-              documentId: document.id,
-              version: document.version,
-            });
-            return outcome === null ? [] : [outcome];
-          }),
+        onSelect: () => {
+          addVersion(document);
+        },
       },
       {
         id: "lock",
@@ -340,7 +359,9 @@ const AttachmentPanel = ({
       <ul className="hd-attachment-cards">
         {documents.map((document) => {
           const thumbnail =
-            attachments.thumbnails[document.current.hash] ?? null;
+            document.current === null
+              ? null
+              : (attachments.thumbnails[document.current.hash] ?? null);
           const expired =
             document.expiresOn !== null && document.expiresOn < today;
           return (
@@ -349,15 +370,19 @@ const AttachmentPanel = ({
                 type="button"
                 className="hd-attachment-card__open"
                 data-testid={`attachment-card-${String(document.id)}`}
+                disabled={!hasFile(document) && !isWritable(document)}
                 onClick={() => {
-                  setViewing(document.id);
+                  if (hasFile(document)) setViewing(document.id);
+                  else setEditing(document);
                 }}
                 onKeyDown={(event) => {
                   onCardKey(event, document);
                 }}
               >
                 <span className="hd-attachment-card__thumb">
-                  {thumbnail === null ? (
+                  {document.current === null ? (
+                    <PaperclipIcon />
+                  ) : thumbnail === null ? (
                     <KindIcon kind={document.current.kind} size="2em" />
                   ) : (
                     <img src={thumbnail} alt="" />
@@ -368,15 +393,22 @@ const AttachmentPanel = ({
                 </span>
                 <span className="hd-attachment-card__meta">
                   {[
-                    document.category === ""
+                    document.category === "" && document.current !== null
                       ? texts.files.kinds[document.current.kind]
                       : labelOf(document.category),
-                    formatBytes(document.current.size),
+                    document.current === null
+                      ? document.number
+                      : formatBytes(document.current.size),
                     formatDay(dayOfDocument(document, timeZone)),
-                  ].join(" · ")}
+                  ]
+                    .filter((part) => part !== "")
+                    .join(" · ")}
                 </span>
               </button>
               <span className="hd-attachment-card__badges">
+                {document.current === null && (
+                  <Badge tone="warning">{words.noFile}</Badge>
+                )}
                 {document.fileProblem !== undefined && (
                   <Badge tone="danger">{words.fileMissing}</Badge>
                 )}
@@ -385,7 +417,7 @@ const AttachmentPanel = ({
                     {words.locked}
                   </Badge>
                 )}
-                {document.versionCount > 1 && (
+                {document.current !== null && document.versionCount > 1 && (
                   <Badge tone="info">
                     {words.version(document.current.no)}
                   </Badge>
@@ -403,22 +435,40 @@ const AttachmentPanel = ({
                   {document.fileProblem}
                 </p>
               )}
-              {hasOpenButton && document.current.kind !== "image" && (
+              {document.current === null && (
                 <span className="hd-attachment-card__action">
-                  <Button
+                  <WriteButton
                     type="button"
                     variant={UIVariant.SECONDARY}
-                    aria-label={words.openNamed(document.title)}
-                    disabled={document.fileProblem !== undefined}
+                    aria-label={words.addFileNamed(document.title)}
+                    disabled={document.locked || attachments.busy}
                     data-qa-native=""
                     onClick={() => {
-                      openFile(document);
+                      addVersion(document);
                     }}
                   >
-                    {words.open}
-                  </Button>
+                    {words.addFile}
+                  </WriteButton>
                 </span>
               )}
+              {hasOpenButton &&
+                document.current !== null &&
+                document.current.kind !== "image" && (
+                  <span className="hd-attachment-card__action">
+                    <Button
+                      type="button"
+                      variant={UIVariant.SECONDARY}
+                      aria-label={words.openNamed(document.title)}
+                      disabled={document.fileProblem !== undefined}
+                      data-qa-native=""
+                      onClick={() => {
+                        openFile(document);
+                      }}
+                    >
+                      {words.open}
+                    </Button>
+                  </span>
+                )}
               <Menu
                 label={words.actions(document.title)}
                 items={menuOf(document)}
@@ -477,6 +527,17 @@ const AttachmentPanel = ({
             {words.addScan}
           </WriteButton>
         )}
+        {canAddWithoutFile && (
+          <WriteButton
+            type="button"
+            variant={UIVariant.SECONDARY}
+            onClick={() => {
+              setIsWriting(true);
+            }}
+          >
+            {words.addWithoutFile}
+          </WriteButton>
+        )}
         <WriteButton
           type="button"
           variant={isAddPrimary ? UIVariant.PRIMARY : UIVariant.SECONDARY}
@@ -529,6 +590,20 @@ const AttachmentPanel = ({
           }
           onClose={() => {
             setEditing(null);
+          }}
+        />
+      )}
+      {isWriting && (
+        <DocumentEditDialog
+          document={null}
+          {...zone}
+          {...(categories === undefined ? {} : { categories })}
+          {...(defaultCategory === undefined ? {} : { defaultCategory })}
+          onSave={(details) =>
+            attachments.mutate(() => api.create({ entity, ...details }))
+          }
+          onClose={() => {
+            setIsWriting(false);
           }}
         />
       )}

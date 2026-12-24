@@ -555,6 +555,83 @@ describe("AttachmentPanel", () => {
     await flush();
     expect(screen.getByTestId("attachment-viewer")).toBeTruthy();
   });
+
+  test("should write down a document without its file and take the file on its card", async () => {
+    const api = createMemoryAttachmentApi({
+      now: () => Date.UTC(2026, 10, 12, 7),
+    });
+    render(<AttachmentPanel api={api} entity={order} today="2026-11-14" />);
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: T.addWithoutFile }));
+    const dialog = within(screen.getByTestId("attachment-edit"));
+    fireEvent.change(dialog.getByLabelText(/^Ad/), {
+      target: { value: "Ruhsat" },
+    });
+    fireEvent.change(
+      dialog.getByLabelText(ATTACHMENT_PANEL_TEXTS.edit.number),
+      { target: { value: "AB 12" } }
+    );
+    fireEvent.click(
+      dialog.getByRole("button", { name: ATTACHMENT_PANEL_TEXTS.edit.save })
+    );
+    await flush();
+    expect(screen.getByText(T.noFile)).toBeTruthy();
+    expect(screen.getByText(/AB 12/)).toBeTruthy();
+    expect(await violationsInBothThemes()).toEqual([]);
+    // Its card opens what is known of it, for the file is not there to see.
+    fireEvent.click(screen.getByText("Ruhsat"));
+    const known = within(screen.getByTestId("attachment-edit"));
+    fireEvent.click(
+      known.getByRole("button", { name: ATTACHMENT_PANEL_TEXTS.edit.cancel })
+    );
+    await flush();
+    openMenu("Ruhsat");
+    expect(screen.queryByRole("menuitem", { name: T.view })).toBeNull();
+    const pickVersion = vi.spyOn(api, "pickVersion");
+    choose(T.addFile);
+    await flush();
+    expect(pickVersion).toHaveBeenCalledTimes(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: T.addFileNamed("Ruhsat") })
+    );
+    await flush();
+    expect(pickVersion).toHaveBeenCalledTimes(2);
+  });
+
+  test("should offer the panel's types to a document without its file", async () => {
+    const api = createMemoryAttachmentApi();
+    render(
+      <AttachmentPanel
+        api={api}
+        entity={order}
+        categories={[{ value: "src", label: "SRC belgesi" }]}
+        defaultCategory="src"
+      />
+    );
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: T.addWithoutFile }));
+    fireEvent.click(
+      within(screen.getByTestId("attachment-edit")).getByRole("button", {
+        name: ATTACHMENT_PANEL_TEXTS.edit.save,
+      })
+    );
+    await flush();
+    expect(await api.list(order)).toMatchObject([
+      { title: "SRC belgesi", category: "src", current: null },
+    ]);
+  });
+
+  test("should not offer it in a panel of pictures", async () => {
+    render(
+      <AttachmentPanel
+        api={createMemoryAttachmentApi()}
+        entity={order}
+        canAddWithoutFile={false}
+      />
+    );
+    await flush();
+    expect(screen.queryByRole("button", { name: T.addWithoutFile })).toBeNull();
+  });
 });
 
 // The API type stays the page's.

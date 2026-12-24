@@ -30,7 +30,8 @@ type RequiredCheck = {
 /**
  * Which required types a record lacks and which have run out: a type is met by a document in
  * use without an expiry day or expiring on `today` or later; a type whose every document ran
- * out answers the one that ran out last. The pure half of the store's `requiredDocuments`.
+ * out answers the one that ran out last. A document written down before its file is there meets its
+ * type like any other: the paper exists, its file comes later. The pure half of the store's `requiredDocuments`.
  */
 const requiredDocumentsStatus = ({
   required,

@@ -13,6 +13,7 @@ import {
   attachmentSchemaVersion,
   migrateAttachmentSchema,
 } from "../../lib/sqlite";
+import { currentOf } from "../support/documents";
 import { entity, uid } from "../support/ids";
 import { NOW, openTestDatabase } from "../support/sqlite";
 
@@ -426,7 +427,7 @@ describe("versions", () => {
     expect(
       db
         .prepare("SELECT COUNT(*) AS n FROM attachment_version WHERE id = ?")
-        .get(second.current.id)
+        .get(currentOf(second).id)
     ).toEqual({ n: 1 });
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM data_tombstone").get()
@@ -443,7 +444,7 @@ describe("versions", () => {
         documentId: document.id,
         version: 4,
         file: { hash: hashOf(3), fileName: "v3.pdf" },
-      }).current.no
+      }).current?.no
     ).toBe(3);
   });
 
@@ -745,8 +746,8 @@ describe("lists", () => {
     expect(
       copies.map((copy) => [
         copy.title,
-        copy.current.no,
-        copy.current.hash,
+        copy.current?.no,
+        copy.current?.hash,
         copy.locked,
       ])
     ).toEqual([
@@ -795,5 +796,29 @@ describe("store defaults", () => {
         })
       ).message
     ).toBe("Kilitli belge.");
+  });
+
+  test("should copy, find and prune a document that has no file yet", () => {
+    const { store } = setup();
+    const bare = store.createDocument({
+      entity: product,
+      title: "Muayene raporu",
+      expiresOn: "2026-12-01",
+    });
+    expect(store.getDocument(bare.id)).toMatchObject({
+      current: null,
+      versionCount: 0,
+    });
+    expect(store.listVersions(bare.id)).toEqual([]);
+    expect(
+      store.copyDocuments({ from: product, to: entity(8, "product.product") })
+    ).toMatchObject([{ title: "Muayene raporu", current: null }]);
+    const filled = store.addVersion({
+      documentId: bare.id,
+      version: bare.version,
+      file: { hash: hashOf(1), fileName: "rapor.pdf" },
+    });
+    expect(filled.current).toMatchObject({ no: 1, fileName: "rapor.pdf" });
+    expect(filled.title).toBe("Muayene raporu");
   });
 });

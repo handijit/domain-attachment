@@ -21,6 +21,7 @@ import type {
   ImageCodec,
 } from "../../lib/index";
 import { backupAttachments, createAttachmentService } from "../../lib/node";
+import { currentOf } from "../support/documents";
 import { jpeg, pdf, png, text } from "../support/files";
 import { entity } from "../support/ids";
 import { serviceSetup } from "../support/service";
@@ -190,13 +191,13 @@ describe("createAttachmentService", () => {
       files: [{ name: "scan.jpg", bytes: big }],
       source: "scan",
     });
-    expect(added(scan).current.size).toBe(4000);
+    expect(added(scan).current?.size).toBe(4000);
     const unknown = jpeg(3, 500);
     const [kept] = await service.attachBytes({
       entity: order,
       files: [{ name: "u.jpg", bytes: unknown }],
     });
-    expect(added(kept).current.size).toBe(500);
+    expect(added(kept).current?.size).toBe(500);
     const pic = png(4, 600);
     codec.register(pic, { width: 400, height: 300 });
     const [image] = await service.attachBytes({
@@ -214,12 +215,12 @@ describe("createAttachmentService", () => {
       entity: order,
       files: [{ name: "t.jpg", bytes: tiny }],
     });
-    expect(added(small).current.size).toBe(20);
+    expect(added(small).current?.size).toBe(20);
     const [undecoded] = await service.attachBytes({
       entity: other,
       files: [{ name: "t.jpg", bytes: tiny }],
     });
-    expect(added(undecoded).current.size).toBe(20);
+    expect(added(undecoded).current?.size).toBe(20);
   });
 
   test("should attach without a codec, and leave out a thumbnail the codec cannot draw", async () => {
@@ -233,9 +234,9 @@ describe("createAttachmentService", () => {
       width: null,
     });
     expect(
-      await plain.service.thumbnails([added(outcome).current.hash])
+      await plain.service.thumbnails([currentOf(added(outcome)).hash])
     ).toEqual({
-      [added(outcome).current.hash]: null,
+      [currentOf(added(outcome)).hash]: null,
     });
     const { service, codec } = serviceSetup();
     vi.spyOn(codec, "thumbnail")
@@ -245,18 +246,18 @@ describe("createAttachmentService", () => {
       entity: order,
       files: [{ name: "a.jpg", bytes: jpeg(1) }],
     });
-    expect(added(empty).current.thumbnail).toBeNull();
+    expect(added(empty).current?.thumbnail).toBeNull();
     const [failed] = await service.attachBytes({
       entity: order,
       files: [{ name: "b.jpg", bytes: jpeg(2) }],
     });
-    expect(added(failed).current.thumbnail).toBeNull();
+    expect(added(failed).current?.thumbnail).toBeNull();
     // A text file gets none.
     const [note] = await service.attachBytes({
       entity: order,
       files: [{ name: "n.txt", bytes: text("not") }],
     });
-    expect(added(note).current.thumbnail).toBeNull();
+    expect(added(note).current?.thumbnail).toBeNull();
   });
 
   test("should draw thumbnails on demand and refuse a malformed request", async () => {
@@ -266,14 +267,14 @@ describe("createAttachmentService", () => {
       files: [{ name: "a.jpg", bytes: jpeg(1) }],
     });
     const document = added(outcome);
-    const hash = document.current.hash;
-    await files.remove(document.current.thumbnail as string);
+    const hash = currentOf(document).hash;
+    await files.remove(document.current?.thumbnail as string);
     const drawn = await service.thumbnails([hash, hash, "0".repeat(64)]);
     expect(drawn[hash]).toMatch(/^data:image\/jpeg;base64,/);
     expect(drawn["0".repeat(64)]).toBeNull();
     // A stored file that is gone has no thumbnail to draw.
-    await files.remove(document.current.thumbnail as string);
-    await files.remove(document.current.storedName);
+    await files.remove(document.current?.thumbnail as string);
+    await files.remove(currentOf(document).storedName);
     expect((await service.thumbnails([hash]))[hash]).toBeNull();
     // The thumbnail of a file attached again is drawn again when it went missing.
     records.setThumbnail({ hash, thumbnail: null });
@@ -405,7 +406,7 @@ describe("previews and copies", () => {
     await expect(
       service.preview({ documentId: entity(99).id })
     ).rejects.toMatchObject({ details: { reason: "notFound" } });
-    await files.remove(document.current.storedName);
+    await files.remove(currentOf(document).storedName);
     await expect(
       service.preview({ documentId: document.id })
     ).rejects.toMatchObject({
@@ -455,7 +456,7 @@ describe("previews and copies", () => {
       service.exportTo({ directory: root, documentIds: [entity(98).id] })
     ).rejects.toMatchObject({ details: { reason: "notFound" } });
     // A document whose file is gone is left out.
-    await files.remove(added(a).current.storedName);
+    await files.remove(currentOf(added(a)).storedName);
     expect(
       await service.exportTo({
         directory: join(root, "iki"),
@@ -489,7 +490,7 @@ describe("a file that cannot be opened", () => {
         { name: "Sozlesme.pdf", bytes: pdf(2) },
       ],
     });
-    await files.remove(added(lost).current.storedName);
+    await files.remove(currentOf(added(lost)).storedName);
     const list = await service.list(order);
     const sentence = ATTACHMENT_TEXTS.errors.fileMissing;
     expect(
@@ -537,7 +538,7 @@ describe("archive, print and integrity", () => {
       entity: other,
       files: [{ name: "Fatura.pdf", bytes: pdf(1) }],
     });
-    await files.remove(added(outcomes[2]).current.storedName);
+    await files.remove(currentOf(added(outcomes[2])).storedName);
     const entries = await service.archiveEntries();
     expect(entries.map((entry) => entry.name).sort()).toEqual(
       [
@@ -563,7 +564,7 @@ describe("archive, print and integrity", () => {
         { name: "c.jpg", bytes: jpeg(3) },
       ],
     });
-    await files.remove(added(gone).current.storedName);
+    await files.remove(currentOf(added(gone)).storedName);
     const printable = await service.printables({ entity: order, maxSide: 600 });
     const byId = new Map(
       printable.map((item) => [item.document.id, item.image])
@@ -583,11 +584,11 @@ describe("archive, print and integrity", () => {
         { name: "b.pdf", bytes: pdf(2) },
       ],
     });
-    await files.remove(added(a).current.storedName);
-    writeFileSync(files.pathOf(added(b).current.storedName), "bozuk");
+    await files.remove(currentOf(added(a)).storedName);
+    writeFileSync(files.pathOf(currentOf(added(b)).storedName), "bozuk");
     const report = await service.verify();
-    expect(report.missing).toEqual([added(a).current.storedName]);
-    expect(report.damaged).toEqual([added(b).current.storedName]);
+    expect(report.missing).toEqual([currentOf(added(a)).storedName]);
+    expect(report.damaged).toEqual([currentOf(added(b)).storedName]);
     expect(report.checked).toBeGreaterThanOrEqual(3);
   });
 
@@ -786,6 +787,48 @@ describe("mirrorFiles", () => {
       /mirrorFiles/
     );
     expect(existsSync).toBeDefined();
+  });
+
+  test("should keep a document without its file and take the file later as its first", async () => {
+    const { service } = serviceSetup({ limits: { maxDocumentsPerEntity: 1 } });
+    const bare = await service.create({
+      entity: order,
+      title: "SRC belgesi",
+      number: "34-1",
+      expiresOn: "2027-01-10",
+    });
+    expect(bare).toMatchObject({
+      title: "SRC belgesi",
+      expiresOn: "2027-01-10",
+      versionCount: 0,
+      current: null,
+    });
+    await expect(
+      service.create({ entity: order, title: "İkinci" })
+    ).rejects.toMatchObject({ details: { reason: "tooMany" } });
+    await expect(
+      service.preview({ documentId: bare.id })
+    ).rejects.toMatchObject({ details: { reason: "noFile" } });
+    // What works on files passes it by.
+    expect(await service.archiveEntries()).toEqual([]);
+    // On paper it stands by its name alone.
+    expect(
+      await service.printables({ entity: order, maxSide: 600 })
+    ).toMatchObject([{ image: null }]);
+    expect((await service.verify()).missing).toEqual([]);
+    const filled = added(
+      await service.addVersionFromBytes({
+        documentId: bare.id,
+        version: bare.version,
+        file: { name: "src.pdf", bytes: pdf(1) },
+      })
+    );
+    expect(filled).toMatchObject({
+      title: "SRC belgesi",
+      expiresOn: "2027-01-10",
+      versionCount: 1,
+      current: { no: 1, fileName: "src.pdf" },
+    });
   });
 });
 

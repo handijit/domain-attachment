@@ -5,6 +5,7 @@ import {
   isContentHash,
   MAX_ANGLE,
   MAX_CATEGORY,
+  MAX_TITLE,
   parseEntity,
   parseId,
   parseNo,
@@ -16,6 +17,7 @@ import {
 import type {
   AttachOutcome,
   BytesFile,
+  DocumentDetails,
   DocumentPatch,
   DocumentRef,
   AttachmentDocument,
@@ -46,6 +48,9 @@ type AttachmentServiceLike = {
   attachBytes: (
     input: { entity: EntityRef; files: readonly BytesFile[] } & AttachExtras
   ) => Promise<AttachOutcome[]>;
+  create: (
+    input: DocumentDetails & { entity: EntityRef }
+  ) => Promise<AttachmentDocument>;
   addVersionFromFile: (
     input: DocumentRef & { path: string; source?: VersionSource }
   ) => Promise<AttachOutcome>;
@@ -289,6 +294,17 @@ const createAttachmentPageService = <Window>({
         files,
         ...extrasOf(request, "attachBytes"),
         source: source as VersionSource,
+      });
+    }),
+    create: writing("create", async (input: unknown) => {
+      const { entity, ...details } = objectOf(input, "create");
+      return service.create({
+        ...parsePatch(details, "create"),
+        title: parseText(details.title, "create.title", {
+          max: MAX_TITLE,
+          required: true,
+        }),
+        entity: parseEntity(entity, "create.entity"),
       });
     }),
     pickVersion: writing("pickVersion", async (input: unknown) => {

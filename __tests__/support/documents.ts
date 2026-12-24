@@ -33,6 +33,12 @@ const versionOf = (
   ...fields,
 });
 
+/** The file of a document that has one. */
+const currentOf = (document: AttachmentDocument): AttachmentVersion => {
+  if (document.current === null) throw new Error("the document has no file");
+  return document.current;
+};
+
 /** A document as the records answer one, with `fields` laid over. */
 const documentOf = (
   fields: Partial<AttachmentDocument> = {}
@@ -61,4 +67,4 @@ const documentOf = (
   ...fields,
 });
 
-export { documentOf, versionOf };
+export { currentOf, documentOf, versionOf };

@@ -22,6 +22,8 @@ type AttachmentTexts = {
     currentVersion: string;
     unreadable: (fileName: string) => string;
     fileMissing: string;
+    /** Opening or saving a document whose file was not added yet. */
+    noFile: string;
     openFailed: string;
     openBlocked: (fileName: string) => string;
     noScanInbox: string;
@@ -67,6 +69,7 @@ const ATTACHMENT_TEXTS: AttachmentTexts = {
       `“${fileName}” okunamadı. Dosya taşınmış ya da başka bir programda açık olabilir; kapatıp yeniden deneyin.`,
     fileMissing:
       "Belgenin dosyası belgeler klasöründe bulunamadı. Son yedeği geri yükleyerek kurtarabilirsiniz.",
+    noFile: "Bu belgenin dosyası henüz eklenmedi. Önce dosyasını ekleyin.",
     openFailed:
       "Belge açılamadı; bu türü açacak bir program bulunamadı. “Farklı kaydet” ile bir klasöre kaydedip oradan açabilirsiniz.",
     openBlocked: (fileName) =>

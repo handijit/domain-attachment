@@ -19,6 +19,7 @@ import {
   refusalOf,
   E_DOCUMENT_CATEGORY,
   extensionOf,
+  hasFile,
   isContentHash,
   looksLikePdf,
   looksLikeXml,
@@ -45,8 +46,10 @@ import type {
   AttachOptions,
   AttachOutcome,
   BytesFile,
+  DocumentDetails,
   DocumentPatch,
   DocumentRef,
+  DocumentWithFile,
   AttachmentDocument,
   AttachmentLimits,
   AttachmentPreview,
@@ -204,6 +207,14 @@ type AttachmentService = {
   attachBytes: (
     input: AttachInput & { entity: EntityRef; files: readonly BytesFile[] }
   ) => Promise<AttachOutcome[]>;
+  /**
+   * Writes down a document whose file is not there yet: its expiry day is watched and its number
+   * found like any other's, and a new version is its first file. Refused when the record holds as
+   * many documents as it may.
+   */
+  create: (
+    input: DocumentDetails & { entity: EntityRef }
+  ) => Promise<AttachmentDocument>;
   /** Adds a new version to a document from a file on disk (`version`: the one the caller read). */
   addVersionFromFile: (
     input: DocumentRef & {
@@ -693,6 +704,8 @@ const createAttachmentService = ({
     version: AttachmentVersion;
   }> => {
     const document = await requireDocument(documentId);
+    if (document.current === null)
+      throw attachmentError(errors.noFile, "noFile");
     if (no === undefined || no === document.current.no)
       return { document, version: document.current };
     const wanted = parseNo(no, "no");
@@ -724,6 +737,17 @@ const createAttachmentService = ({
       await records.setThumbnail({ hash: file.hash, thumbnail: name });
     }
     return dataUrl("image/jpeg", await files.read(name));
+  };
+
+  /** Those of the documents whose file is in the folder. */
+  const withFiles = async (
+    documents: readonly AttachmentDocument[]
+  ): Promise<DocumentWithFile[]> => {
+    const present: DocumentWithFile[] = [];
+    for (const document of documents)
+      if (hasFile(document) && (await files.has(document.current.storedName)))
+        present.push(document);
+    return present;
   };
 
   /**
@@ -764,10 +788,7 @@ const createAttachmentService = ({
     }
     const entries: { name: string; storedName: string }[] = [];
     for (const [folder, documents] of byFolder) {
-      const present: AttachmentDocument[] = [];
-      for (const document of documents)
-        if (await files.has(document.current.storedName))
-          present.push(document);
+      const present = await withFiles(documents);
       const names = uniqueFileNames(
         present.map((document) => outsideName(document, document.current))
       );
@@ -822,6 +843,18 @@ const createAttachmentService = ({
       );
     },
 
+    create: async ({
+      entity,
+      ...details
+    }: DocumentDetails & {
+      entity: EntityRef;
+    }): Promise<AttachmentDocument> =>
+      records.createDocument({
+        ...details,
+        entity,
+        maxDocuments: limits.maxDocumentsPerEntity,
+      }),
+
     /** Adds a new version to a document from a file on disk. */
     addVersionFromFile: async ({
       path,
@@ -857,6 +890,7 @@ const createAttachmentService = ({
     list: async (entity: EntityRef): Promise<AttachmentDocument[]> =>
       Promise.all(
         (await records.listDocuments({ entity })).map(async (document) =>
+          document.current === null ||
           (await files.has(document.current.storedName))
             ? document
             : { ...document, fileProblem: errors.fileMissing }
@@ -1006,10 +1040,7 @@ const createAttachmentService = ({
     }): Promise<string[]> => {
       const documents: AttachmentDocument[] = [];
       for (const id of documentIds) documents.push(await requireDocument(id));
-      const present: AttachmentDocument[] = [];
-      for (const document of documents)
-        if (await files.has(document.current.storedName))
-          present.push(document);
+      const present = await withFiles(documents);
       const names = uniqueFileNames(
         present.map((document) => outsideName(document, document.current))
       );
@@ -1057,10 +1088,12 @@ const createAttachmentService = ({
       const printable: PrintableAttachment[] = [];
       for (const document of await records.listDocuments({ entity })) {
         const version = document.current;
-        const present = await files.has(version.storedName);
         printable.push({
           document,
-          image: present ? await imageUrl(version, maxSide, 0) : null,
+          image:
+            version !== null && (await files.has(version.storedName))
+              ? await imageUrl(version, maxSide, 0)
+              : null,
         });
       }
       return printable;

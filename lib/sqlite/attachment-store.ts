@@ -98,7 +98,9 @@ type VersionRow = FileRow & {
   v_created_by: string | null;
 };
 
-type DocumentRow = VersionRow & {
+type DocumentRow = Omit<VersionRow, "v_id"> & {
+  /** Null while the document has no file; the other columns of `v` and `f` are then null too. */
+  v_id: string | null;
   id: string;
   version: number;
   entity_type: string;
@@ -143,17 +145,19 @@ const VERSION_COLUMNS = `
 const KEPT = (alias: string): string =>
   `${alias}.id NOT IN (SELECT value FROM json_each(d.removed_versions))`;
 
+/** `v` and `f` are null while the document has no file: it carries no file name either. */
 const DOCUMENT_SELECT = `
 SELECT d.id, d.version, d.entity_type, d.entity_id, d.title, d.category, d.note, d.locked,
   d.expires_on, d.tag, d.angle, d.number, d.issued_on, d.taken_on, d.direction, d.registry_no,
   d.registry_on, d.cancelled_at, d.cancel_note, d.created_at, d.updated_at, d.created_by,
   d.deleted_at,
-  (SELECT COUNT(*) FROM attachment_version c WHERE c.document_id = d.id AND ${KEPT("c")})
+  (SELECT COUNT(*) FROM attachment_version c WHERE c.document_id = d.id AND d.file_name <> '' AND ${KEPT("c")})
     AS version_count,
   ${VERSION_COLUMNS}
 FROM attachment_document d
-JOIN attachment_version v ON v.document_id = d.id AND v.no = d.current_no
-JOIN attachment_file f ON f.hash = v.file_hash`;
+LEFT JOIN attachment_version v
+  ON v.document_id = d.id AND v.no = d.current_no AND d.file_name <> ''
+LEFT JOIN attachment_file f ON f.hash = v.file_hash`;
 
 const MAX_SEARCH = 500;
 const MAX_COUNT_IDS = 1000;
@@ -228,7 +232,7 @@ const toDocument = (row: DocumentRow): AttachmentDocument => ({
           cancelNote: row.cancel_note,
         },
   versionCount: row.version_count,
-  current: toVersion(row),
+  current: row.v_id === null ? null : toVersion(row as VersionRow),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
   createdBy: row.created_by,
@@ -504,7 +508,7 @@ const createAttachmentStore = (
   const insertDocument = (
     entity: EntityRef,
     fields: DocumentFields,
-    version: Required<NewVersion>,
+    version: Required<NewVersion> | null,
     registry: NewRegistryEntry | null = null
   ): AttachmentDocument => {
     let entry: Record<string, string | null> = {};
@@ -547,11 +551,11 @@ const createAttachmentStore = (
       ...entry,
       cancel_note: "",
       current_no: 1,
-      file_name: version.fileName,
+      file_name: version?.fileName ?? "",
       removed_versions: [],
       created_by: context.actor(),
     });
-    insertVersion(id as string, 1, version);
+    if (version !== null) insertVersion(id as string, 1, version);
     return requireDocument(id as string);
   };
 
@@ -690,12 +694,15 @@ const createAttachmentStore = (
 
   const createDocument: AttachmentStore["createDocument"] = (input) => {
     if (typeof input !== "object" || input === null)
-      throw new TypeError("createDocument: expected { entity, file }");
+      throw new TypeError("createDocument: expected { entity, file? }");
     const entity = parseEntity(input.entity, "createDocument.entity");
-    const version = readVersion(input.file, "createDocument.file");
+    const version =
+      input.file === undefined
+        ? null
+        : readVersion(input.file, "createDocument.file");
     const fields = {
       title:
-        input.title === undefined
+        input.title === undefined && version !== null
           ? [...titleFromFileName(version.fileName)]
               .slice(0, MAX_TITLE)
               .join("")
@@ -797,7 +804,7 @@ const createAttachmentStore = (
       const document = requireWritable(ref.documentId);
       checkVersion(document, ref.version);
       const row = requireVersion(ref.documentId, no);
-      if (document.current.no === no)
+      if (document.current?.no === no)
         throw attachmentError(texts.currentVersion, "currentVersion");
       // The version is a ledger row (data contract §9.1): it stays as it was. Taking it out is
       // the document's change, under its lock and in its journal, so undo can bring it back.
@@ -977,13 +984,15 @@ const createAttachmentStore = (
               issuedOn: source.issuedOn,
               takenOn: source.takenOn,
             },
-            {
-              hash: source.current.hash,
-              fileName: source.current.fileName,
-              note: source.current.note,
-              source: source.current.source,
-              capturedAt: source.current.capturedAt,
-            }
+            source.current === null
+              ? null
+              : {
+                  hash: source.current.hash,
+                  fileName: source.current.fileName,
+                  note: source.current.note,
+                  source: source.current.source,
+                  capturedAt: source.current.capturedAt,
+                }
           )
         )
     );

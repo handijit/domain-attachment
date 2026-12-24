@@ -19,7 +19,7 @@ import {
   MAX_TITLE,
 } from "@handijitcom/domain-attachment";
 import type {
-  DocumentPatch,
+  DocumentDetails,
   AttachmentDocument,
 } from "@handijitcom/domain-attachment";
 
@@ -30,21 +30,29 @@ import { dayOfDocument } from "./document-day";
 type DocumentCategory = { value: string; label: string };
 
 type DocumentEditDialogProps = {
-  document: AttachmentDocument;
+  /** The document to edit; null writes down a new one whose file comes later. */
+  document: AttachmentDocument | null;
+  /** The type a new document starts with. */
+  defaultCategory?: string;
   /** The program's document types; without them the type is free text. */
   categories?: readonly DocumentCategory[];
   /** The company's IANA time zone, in which a picture's day is told; default `Europe/Istanbul`. */
   timeZone?: string;
   /** Saves the patch; resolves true when it was saved (the dialog then closes itself). */
-  onSave: (patch: DocumentPatch) => Promise<boolean>;
+  onSave: (patch: DocumentDetails) => Promise<boolean>;
   onClose: () => void;
 };
 
 const NONE = "\u0000";
 
-/** The dialog that edits a document's name, type, a picture's day, number, issue and expiry days and note. */
+/**
+ * The dialog that edits a document's name, type, a picture's day, number, issue and expiry days and
+ * note, and writes down a document whose file is not there yet: that one goes by its type's name
+ * when it is given none.
+ */
 const DocumentEditDialog = ({
   document,
+  defaultCategory = "",
   categories,
   timeZone,
   onSave,
@@ -52,28 +60,36 @@ const DocumentEditDialog = ({
 }: DocumentEditDialogProps): ReactElement => {
   const allTexts = useAttachmentTexts();
   const texts = allTexts.edit;
-  const [title, setTitle] = useState(document.title);
-  const [category, setCategory] = useState(document.category);
-  const [note, setNote] = useState(document.note);
-  const [number, setNumber] = useState(document.number);
-  const isPicture = document.current.kind === "image";
+  const [title, setTitle] = useState(document?.title ?? "");
+  const [category, setCategory] = useState(
+    document?.category ?? defaultCategory
+  );
+  const [note, setNote] = useState(document?.note ?? "");
+  const [number, setNumber] = useState(document?.number ?? "");
+  const isPicture = document?.current?.kind === "image";
   // A picture's day stands ready to be corrected; until it is, none is written on it.
   const usual = isPicture ? dayOfDocument(document, timeZone) : "";
-  const [takenOn, setTakenOn] = useState(document.takenOn ?? usual);
-  const [issuedOn, setIssuedOn] = useState(document.issuedOn ?? "");
-  const [expiresOn, setExpiresOn] = useState(document.expiresOn ?? "");
+  const [takenOn, setTakenOn] = useState(document?.takenOn ?? usual);
+  const [issuedOn, setIssuedOn] = useState(document?.issuedOn ?? "");
+  const [expiresOn, setExpiresOn] = useState(document?.expiresOn ?? "");
   const [error, setError] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    if (title.trim() === "") {
+    const name =
+      title.trim() ||
+      (document === null
+        ? (categories?.find(({ value }) => value === category)?.label ??
+          category.trim())
+        : "");
+    if (name === "") {
       setError(texts.nameRequired);
       return;
     }
     setSaving(true);
     const saved = await onSave({
-      title: title.trim(),
+      title: name,
       category: category.trim(),
       note: note.trim(),
       number: number.trim(),
@@ -109,7 +125,7 @@ const DocumentEditDialog = ({
     <Modal
       isOpen
       onClose={onClose}
-      title={texts.title}
+      title={document === null ? texts.newTitle : texts.title}
       closeLabel={allTexts.viewer.close}
       testId="attachment-edit"
       footer={
@@ -137,7 +153,8 @@ const DocumentEditDialog = ({
       >
         <Field
           label={texts.name}
-          isRequired
+          isRequired={document !== null}
+          {...(document === null ? { hint: texts.nameHint } : {})}
           {...(error === undefined ? {} : { error })}
         >
           {(props) => (

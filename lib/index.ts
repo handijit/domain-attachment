@@ -94,6 +94,7 @@ export {
 } from "./shared/rules/inputs";
 export { DEFAULT_LIMITS, resolveLimits } from "./shared/rules/limits";
 export type { AttachmentLimits } from "./shared/rules/limits";
+export { hasFile } from "./shared/rules/has-file";
 export {
   daysRemaining,
   requiredDocumentsStatus,
@@ -123,9 +124,11 @@ export type { ImageCodec } from "./types/codec";
 export type {
   AttachmentDocument,
   AttachmentVersion,
+  DocumentDetails,
   DocumentId,
   DocumentPatch,
   DocumentRef,
+  DocumentWithFile,
   EntityRef,
   FileKind,
   FileType,

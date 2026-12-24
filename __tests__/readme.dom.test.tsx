@@ -190,7 +190,7 @@ describe("README", () => {
     expect(await attachment.archiveEntries()).toEqual([
       {
         name: `ekler/workorder.work_order/${workOrder.id}/Servis formu.pdf`,
-        path: join(filesDirectory, stored?.current.storedName as string),
+        path: join(filesDirectory, stored?.current?.storedName as string),
       },
     ]);
   });

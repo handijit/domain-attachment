@@ -128,8 +128,10 @@ type AttachmentDocument = {
   takenOn: string | null;
   /** Its correspondence registry entry, or null for a document that is not one. */
   registry: RegistryEntry | null;
+  /** 0 while no file was added. */
   versionCount: number;
-  current: AttachmentVersion;
+  /** The file in use; null for a document written down before its file is there (`create`). */
+  current: AttachmentVersion | null;
   /** ISO 8601 UTC instants. */
   createdAt: string;
   updatedAt: string;
@@ -145,6 +147,11 @@ type AttachmentDocument = {
   fileProblem?: string;
 };
 
+/** A document whose file is there (`hasFile`). */
+type DocumentWithFile = AttachmentDocument & {
+  current: AttachmentVersion;
+};
+
 /** The fields of a document a user edits. A field left out stays as it is. */
 type DocumentPatch = {
   title?: string;
@@ -158,6 +165,9 @@ type DocumentPatch = {
   takenOn?: string | null;
 };
 
+/** What is known of a document written down before its file is there; only its name is required. */
+type DocumentDetails = DocumentPatch & { title: string };
+
 /** A document named for a change: its id and the version the caller read (optimistic lock). */
 type DocumentRef = {
   documentId: string;
@@ -165,7 +175,9 @@ type DocumentRef = {
 };
 
 export type {
+  DocumentDetails,
   DocumentId,
+  DocumentWithFile,
   DocumentPatch,
   DocumentRef,
   AttachmentDocument,

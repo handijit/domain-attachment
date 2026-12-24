@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 import { AttachmentError, storedFileName } from "../../lib/index";
 import type { AttachOutcome, AttachmentDocument } from "../../lib/index";
 import { copyStoredFiles, relocateFilesFolder } from "../../lib/node";
+import { currentOf } from "../support/documents";
 import { jpeg, pdf } from "../support/files";
 import { tempFolder } from "../support/folders";
 import { entity } from "../support/ids";
@@ -112,7 +113,7 @@ describe("intake and attachStored", () => {
       entity: entity(2, "workorder.work_order"),
       hash: fromBytes.hash,
     });
-    expect(added(other).current.fileName).toBe(
+    expect(added(other).current?.fileName).toBe(
       `${fromBytes.hash.slice(0, 12)}.jpg`
     );
     expect(
@@ -206,17 +207,17 @@ describe("the incremental attachment backup and moving the folder", () => {
     expect(two).toMatchObject({ copied: 2, skipped: 2 });
     // A damaged file is not copied; a missing one is reported.
     const document = added(first);
-    writeFileSync(files.pathOf(document.current.storedName), "bozuk");
+    writeFileSync(files.pathOf(currentOf(document).storedName), "bozuk");
     await service.attachBytes({
       entity: car,
       files: [{ name: "c.pdf", bytes: pdf(3) }],
     });
     const c = (await service.list(car)).find((d) => d.title === "c");
-    await files.remove(c?.current.storedName as string);
+    await files.remove(c?.current?.storedName as string);
     const fresh = join(root, "yeni-yedek");
     const three = await service.mirrorFiles({ directory: fresh });
-    expect(three.damaged).toEqual([document.current.storedName]);
-    expect(three.missing).toEqual([c?.current.storedName]);
+    expect(three.damaged).toEqual([currentOf(document).storedName]);
+    expect(three.missing).toEqual([c?.current?.storedName]);
     expect(readdirSync(fresh).some((name) => name.endsWith(".part"))).toBe(
       false
     );

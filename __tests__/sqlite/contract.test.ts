@@ -202,7 +202,7 @@ describe("the data contract's evidence", () => {
     applyAll(b.db, a.db);
     const row = (db: DatabaseSync): Row =>
       rowsOf(db, ATTACHMENT_TABLES.version).find(
-        (candidate) => candidate.id === versioned.current.id
+        (candidate) => candidate.id === versioned.current?.id
       ) as Row;
     expect(
       compareLedgerRows(

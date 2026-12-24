@@ -18,7 +18,7 @@ import {
 } from "../../lib/react";
 import { createMemoryAttachmentApi } from "../../lib/testing";
 import { byDay } from "../../lib/react/document-day";
-import { documentOf, versionOf } from "../support/documents";
+import { currentOf, documentOf, versionOf } from "../support/documents";
 import { violationsInBothThemes } from "../support/dom";
 import { jpeg, pdf, text } from "../support/files";
 import { entity } from "../support/ids";
@@ -64,7 +64,7 @@ describe("AttachmentViewer", () => {
       note: "Müşteri notu",
       category: "not",
       current: {
-        ...note.current,
+        ...currentOf(note),
         width: 10,
         height: 20,
       },
@@ -210,7 +210,7 @@ describe("AttachmentViewer", () => {
     ) as [AttachmentDocument, AttachmentDocument, AttachmentDocument];
     const taken = {
       ...photo,
-      current: { ...photo.current, capturedAt: "2026-01-05T07:00:00.000Z" },
+      current: { ...currentOf(photo), capturedAt: "2026-01-05T07:00:00.000Z" },
     };
     render(
       <AttachmentViewer
@@ -434,6 +434,71 @@ describe("AttachmentViewer", () => {
     closed.unmount();
     late();
     await flush();
+  });
+});
+
+describe("a document without its file", () => {
+  test("should not be stepped to in the viewer", async () => {
+    const api = createMemoryAttachmentApi();
+    const [photo] = documentsOf(
+      await api.attachBytes({
+        entity: order,
+        files: [{ name: "on.jpg", bytes: jpeg(1) }],
+      })
+    ) as [AttachmentDocument];
+    const bare = await api.create({ entity: order, title: "SRC belgesi" });
+    render(
+      <AttachmentViewer
+        api={api}
+        documents={[photo, bare]}
+        documentId={photo.id}
+        timeZone="Europe/Istanbul"
+        onClose={() => undefined}
+      />
+    );
+    await flush();
+    const viewer = within(screen.getByTestId("attachment-viewer"));
+    expect(
+      viewer.getByRole<HTMLButtonElement>("button", { name: V.next }).disabled
+    ).toBe(true);
+  });
+
+  test("should be written down under its type's name, or refused without either", async () => {
+    const onSave = vi.fn(async () => true);
+    render(
+      <DocumentEditDialog
+        document={null}
+        categories={[{ value: "src", label: "SRC belgesi" }]}
+        defaultCategory="src"
+        onSave={onSave}
+        onClose={() => undefined}
+      />
+    );
+    const dialog = within(screen.getByTestId("attachment-edit"));
+    expect(dialog.getByText(E.newTitle)).toBeTruthy();
+    expect(dialog.queryByLabelText(E.takenOn)).toBeNull();
+    expect(await violationsInBothThemes()).toEqual([]);
+    fireEvent.click(dialog.getByRole("button", { name: E.save }));
+    await flush();
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "SRC belgesi", category: "src" })
+    );
+  });
+
+  test("should ask for a name when no type is chosen either", async () => {
+    const onSave = vi.fn(async () => true);
+    render(
+      <DocumentEditDialog
+        document={null}
+        onSave={onSave}
+        onClose={() => undefined}
+      />
+    );
+    const dialog = within(screen.getByTestId("attachment-edit"));
+    fireEvent.click(dialog.getByRole("button", { name: E.save }));
+    await flush();
+    expect(dialog.getByText(E.nameRequired)).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
   });
 });
 

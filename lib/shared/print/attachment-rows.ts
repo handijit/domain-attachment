@@ -35,7 +35,8 @@ type AttachmentRowsOptions = {
 /**
  * A record's attachments as a table to print under its document (a work order's list of
  * photos, an invoice's appendices): headings and one row of text per document, in the order
- * given. A document without a type shows its file kind (`PDF`, `Görsel`). Sizes and days are
+ * given. A document without a type shows its file kind (`PDF`, `Görsel`), one
+ * whose file was not added yet leaves the file's columns empty. Sizes and days are
  * written by `@handijitcom/app-kit`'s formatters.
  */
 const attachmentRows = (
@@ -58,15 +59,15 @@ const attachmentRows = (
       headings.version,
       headings.addedOn,
     ],
-    rows: documents.map((document) => [
-      document.title,
-      document.category === ""
-        ? texts.kinds[document.current.kind]
-        : document.category,
-      document.current.fileName,
-      formatBytes(document.current.size),
-      String(document.current.no),
-      day(document.createdAt),
+    rows: documents.map(({ category, createdAt, current, title }) => [
+      title,
+      category === "" && current !== null
+        ? texts.kinds[current.kind]
+        : category,
+      current?.fileName ?? "",
+      current === null ? "" : formatBytes(current.size),
+      current === null ? "" : String(current.no),
+      day(createdAt),
     ]),
   };
 };

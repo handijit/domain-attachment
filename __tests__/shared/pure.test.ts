@@ -377,6 +377,9 @@ describe("attachmentRows", () => {
       "2",
       "14.11.2026",
     ]);
+    // One without its file yet leaves the file's columns empty.
+    const [bare] = attachmentRows([documentOf({ current: null })]).rows;
+    expect(bare?.slice(1, 5)).toEqual(["", "", "", ""]);
     const berlin = attachmentRows(documents, {
       columns: { title: "Ek" },
       texts: { kinds: { ...ATTACHMENT_TEXTS.kinds, image: "Resim" } },

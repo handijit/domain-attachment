@@ -15,6 +15,7 @@ import type {
 import { createAttachmentPageService } from "../../lib/electron";
 import type { DialogModule } from "../../lib/electron";
 import { createScanInbox } from "../../lib/node";
+import { currentOf } from "../support/documents";
 import { jpeg, pdf } from "../support/files";
 import { uid } from "../support/ids";
 import { serviceSetup } from "../support/service";
@@ -118,7 +119,7 @@ describe("createAttachmentPageService", () => {
       source: "paste",
     });
     const document = documentOf(first);
-    expect(document.current.source).toBe("paste");
+    expect(document.current?.source).toBe("paste");
     const second = documentOf(
       await api.addVersionBytes({
         documentId: document.id,
@@ -160,8 +161,8 @@ describe("createAttachmentPageService", () => {
     ).toMatchObject({
       document: { current: { source: "file" } },
     });
-    const thumbnails = await api.thumbnails([document.current.hash]);
-    expect(Object.keys(thumbnails)).toEqual([document.current.hash]);
+    const thumbnails = await api.thumbnails([currentOf(document).hash]);
+    expect(Object.keys(thumbnails)).toEqual([currentOf(document).hash]);
     expect((await api.preview({ documentId: document.id, no: 1 })).no).toBe(1);
   });
 
@@ -191,7 +192,7 @@ describe("createAttachmentPageService", () => {
       version: 3,
       no: 1,
     });
-    expect(back.current.no).toBe(1);
+    expect(back.current?.no).toBe(1);
     // Taking a version out is the document's change: its version goes up.
     const taken = await api.deleteVersion({
       documentId: id,
@@ -380,5 +381,18 @@ describe("createAttachmentPageService", () => {
       message: "Tarayıcı yok.",
     });
     expect(await page.attachBytes({ entity, files: [] })).toEqual([]);
+  });
+
+  test("should write down a document without its file for the page", async () => {
+    const { api, onChange } = setup();
+    const document = await api.create({
+      entity,
+      title: "Ruhsat",
+      expiresOn: "2027-02-01",
+    });
+    expect(document).toMatchObject({ title: "Ruhsat", current: null });
+    expect(onChange).toHaveBeenCalledWith("create");
+    await expect(api.create({ entity, title: " " })).rejects.toThrow();
+    await expect(api.open({ documentId: document.id })).rejects.toThrow();
   });
 });

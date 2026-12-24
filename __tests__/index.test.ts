@@ -50,6 +50,7 @@ const PURE_EXPORTS = [
   "extensionsOfKinds",
   "fileNameKey",
   "fileTypeOfExtension",
+  "hasFile",
   "hashOfStoredName",
   "isAttachmentError",
   "isAttachmentFileName",

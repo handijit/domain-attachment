@@ -9,6 +9,11 @@ type AttachmentPanelTexts = {
     title: string;
     count: (count: number) => string;
     add: string;
+    addWithoutFile: string;
+    /** Adds the file of a document written down without one. */
+    addFile: string;
+    addFileNamed: (title: string) => string;
+    noFile: string;
     addScan: string;
     dropHint: string;
     emptyTitle: string;
@@ -84,6 +89,9 @@ type AttachmentPanelTexts = {
   };
   edit: {
     title: string;
+    /** The window of a document whose file comes later. */
+    newTitle: string;
+    nameHint: string;
     name: string;
     category: string;
     categoryNone: string;
@@ -115,6 +123,10 @@ const ATTACHMENT_PANEL_TEXTS: AttachmentPanelTexts = {
     title: "Belgeler",
     count: (count) => `${String(count)} belge`,
     add: "Dosya ekle",
+    addWithoutFile: "Dosyasız ekle",
+    addFile: "Dosyasını ekle",
+    addFileNamed: (title) => `Dosyasını ekle: ${title}`,
+    noFile: "Dosyası eklenmedi",
     addScan: "Tarayıcıdan ekle",
     dropHint: "Dosyaları eklemek için bırakın",
     emptyTitle: "Henüz belge eklenmedi",
@@ -194,6 +206,8 @@ const ATTACHMENT_PANEL_TEXTS: AttachmentPanelTexts = {
   },
   edit: {
     title: "Belgeyi düzenle",
+    newTitle: "Dosyası sonra eklenecek belge",
+    nameHint: "Boş bırakılırsa türün adı yazılır.",
     name: "Ad",
     category: "Tür",
     categoryNone: "Türü yok",
@@ -206,7 +220,7 @@ const ATTACHMENT_PANEL_TEXTS: AttachmentPanelTexts = {
       "Ruhsat, sertifika gibi süreli belgeler için; boş bırakılabilir.",
     save: "Kaydet",
     cancel: "Vazgeç",
-    nameRequired: "Belgeye bir ad verin.",
+    nameRequired: "Belgeye bir ad verin ya da türünü seçin.",
   },
   scans: {
     title: "Tarayıcı klasörü",

@@ -39,6 +39,7 @@ const REFUSAL_CODES: Readonly<Record<AttachmentRefusal, AttachmentErrorCode>> =
     tooMany: "LIMIT_REACHED",
     notFound: "NOT_FOUND",
     fileMissing: "NOT_FOUND",
+    noFile: "NOT_FOUND",
     openFailed: "NOT_FOUND",
     noScanInbox: "NOT_FOUND",
     locked: "WRONG_STATUS",

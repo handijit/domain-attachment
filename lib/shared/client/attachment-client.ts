@@ -29,6 +29,7 @@ const ATTACHMENT_METHODS: readonly AttachmentMethod[] = [
   "listScans",
   "pick",
   "attachBytes",
+  "create",
   "pickVersion",
   "addVersionBytes",
   "update",

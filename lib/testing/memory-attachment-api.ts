@@ -6,6 +6,7 @@ import {
   attachmentError,
   refusalOf,
   MAX_ANGLE,
+  MAX_TITLE,
   parseEntity,
   parsePatch,
   parseTag,
@@ -218,7 +219,7 @@ const createMemoryAttachmentApi = ({
     try {
       const version = await store(file, id, 1, source);
       const existing = inUse(entity).find(
-        (document) => document.current.hash === version.hash
+        (document) => document.current?.hash === version.hash
       );
       if (existing !== undefined)
         return { status: "existing", document: existing };
@@ -291,7 +292,7 @@ const createMemoryAttachmentApi = ({
       const list = versions.get(document.id) as AttachmentVersion[];
       const no =
         (lastNo.get(document.id) ??
-          Math.max(...list.map((version) => version.no))) + 1;
+          Math.max(0, ...list.map((version) => version.no))) + 1;
       lastNo.set(document.id, no);
       const version = await store(file, document.id, no, "file");
       list.push(version);
@@ -314,6 +315,8 @@ const createMemoryAttachmentApi = ({
 
   const versionOf = (documentId: string, no?: number): AttachmentVersion => {
     const document = require(documentId);
+    if (document.current === null)
+      throw attachmentError(errors.noFile, "noFile");
     if (no === undefined) return document.current;
     const version = versions
       .get(documentId)
@@ -380,6 +383,44 @@ const createMemoryAttachmentApi = ({
       log("attachBytes", { entity, count: files.length, category, source });
       return attachAll(entity, files, category, source, { tag, angle });
     },
+    create: async ({ entity, ...details }) => {
+      log("create", { entity, ...details });
+      const key = keyOf(entity);
+      const { title, ...rest } = parsePatch(details, "create");
+      const limit = limits.maxDocumentsPerEntity;
+      if (limit > 0 && inUse(key).length >= limit)
+        throw attachmentError(errors.tooMany(limit), "tooMany");
+      const id = newId<"attachment.document">() as DocumentId;
+      const at = time();
+      versions.set(id, []);
+      return save({
+        id,
+        version: 0,
+        entityType: key.type,
+        entityId: key.id,
+        title: parseText(title, "create.title", {
+          max: MAX_TITLE,
+          required: true,
+        }),
+        category: "",
+        note: "",
+        locked: false,
+        expiresOn: null,
+        tag: "",
+        angle: "",
+        number: "",
+        issuedOn: null,
+        takenOn: null,
+        ...rest,
+        registry: null,
+        versionCount: 0,
+        current: null,
+        createdAt: at,
+        updatedAt: at,
+        createdBy: null,
+        deletedAt: null,
+      });
+    },
     pickVersion: async ({ documentId, version }) => {
       log("pickVersion", { documentId, version });
       const [file] = await picks();
@@ -420,7 +461,7 @@ const createMemoryAttachmentApi = ({
       log("deleteVersion", { documentId, version, no });
       const document = writable({ documentId, version });
       versionOf(documentId, no);
-      if (document.current.no === no)
+      if (document.current?.no === no)
         throw attachmentError(errors.currentVersion, "currentVersion");
       versions.set(
         documentId,

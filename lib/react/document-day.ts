@@ -9,7 +9,7 @@ const dayOfDocument = (
   { createdAt, current, takenOn }: AttachmentDocument,
   timeZone?: string
 ): string =>
-  current.kind === "image"
+  current?.kind === "image"
     ? (takenOn ?? todayIso(current.capturedAt ?? createdAt, timeZone))
     : todayIso(createdAt, timeZone);
 

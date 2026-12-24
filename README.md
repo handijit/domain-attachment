@@ -30,7 +30,7 @@ dialogs, and a React **panel and viewer** built from `@handijitcom/ui`.
 - **No dependencies.** Peers: `@handijitcom/app-kit`, `@handijitcom/data`, `@handijitcom/date`,
   `@handijitcom/tr`; `@handijitcom/ui` and `react` only for the `/react` entry.
 - **Six entries by process**, each built alone (ESM + CJS + types), each within a gzip budget.
-- **196 tests, 100 % statements, branches, functions and lines.**
+- **206 tests, 100 % statements, branches, functions and lines.**
 
 ## Contents
 
@@ -156,7 +156,7 @@ No entry imports Electron: the program passes `dialog`, `shell` and `nativeImage
 | Call                                                                                                                                                                                 | Does                                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | `putFile(file)`, `findFile(hash)`, `setThumbnail({ hash, thumbnail })`                                                                                                               | record a stored content (once, journaled for the sync); this computer's size, thumbnail and intake time are local columns |
-| `createDocument({ entity, file, title?, category?, note?, expiresOn?, tag?, angle?, number?, issuedOn?, takenOn?, registry?, maxDocuments? })`                                       | a document with its first version; `registry` numbers it (`<year>/0001`) in the same write                                |
+| `createDocument({ entity, file?, title?, category?, note?, expiresOn?, tag?, angle?, number?, issuedOn?, takenOn?, registry?, maxDocuments? })`                                      | a document with its first version; `registry` numbers it (`<year>/0001`) in the same write                                |
 | `addVersion`, `setCurrentVersion`, `deleteVersion`                                                                                                                                   | versions; a taken-out version's row stays and its number is never given again                                             |
 | `updateDocument({ …ref, patch })`, `setLocked`, `removeDocument`, `restoreDocument`                                                                                                  | edit, lock, the bin and back                                                                                              |
 | `getDocument`, `listDocuments({ entity, includeDeleted?, tag? })`, `listVersions`, `findByContent`, `countDocuments`, `search`, `pageDocuments`, `listExpiring`, `documentsWithFile` | reads                                                                                                                     |
@@ -180,7 +180,7 @@ No entry imports Electron: the program passes `dialog`, `shell` and `nativeImage
 | `now`           | `() => number`              | `Date.now`        |                                                                                                             |
 | `texts`         | `AttachmentTextsOverrides`  | Turkish           |                                                                                                             |
 
-Calls: `attachFiles`, `attachBytes`, `attachStored`, `intake`, `addVersionFromFile`,
+Calls: `create` (a document whose file comes later), `attachFiles`, `attachBytes`, `attachStored`, `intake`, `addVersionFromFile`,
 `addVersionFromBytes` (each file's refusal is a `rejected` outcome with `code`, `reason` and a
 sentence; a malformed option is a `TypeError` before anything is stored); `list`, `versions`,
 `get`, `update`, `setLocked`, `setCurrentVersion`, `deleteVersion`, `remove`, `restore`, `copy`;
@@ -191,9 +191,11 @@ a printed document); `archiveEDocument` (an e-document's XML and PDF, locked); `
 
 ### The page (`/react`)
 
-`<AttachmentPanel api entity categories? defaultCategory? title? timeZone? today? onChange? hasOpenButton? isAddPrimary? viewerNote? />`:
+`<AttachmentPanel api entity categories? defaultCategory? title? timeZone? today? onChange? hasOpenButton? isAddPrimary? canAddWithoutFile? viewerNote? />`:
 cards with thumbnails, add by dialog, drag and drop, paste and the scan inbox, the viewer (zoom,
-turn, brightness and contrast that change only what is seen, two pictures side by side, ← →, versions), editing, new versions, locking, saving a copy, Delete with undo. Inside
+turn, brightness and contrast that change only what is seen, two pictures side by side, ← →, versions), editing, new versions, locking, saving a copy, Delete with undo. "Dosyasız ekle" writes
+down a document whose file is not there yet; its card says so and takes the file ("Dosyasını ekle").
+A panel of pictures passes `canAddWithoutFile={false}`. Inside
 app-kit's `ReadOnlyProvider` every write is greyed with the reason; viewing stays open. Words:
 `ATTACHMENT_PANEL_TEXTS`, replaced with `<AttachmentTextsProvider texts={…}>`.
 
@@ -211,6 +213,7 @@ app-kit's `ReadOnlyProvider` every write is greyed with the reason; viewing stay
 | `tooLarge`, `emptyFile`, `typeNotAllowed`, `blockedType`, `unreadable` | `INVALID`       | a file the limits, the type rules or the disk refuse                               |
 | `tooMany`                                                              | `LIMIT_REACHED` | the record holds `maxDocumentsPerEntity` documents                                 |
 | `notFound`, `fileMissing`, `openFailed`, `noScanInbox`                 | `NOT_FOUND`     | no such document, its stored file is gone, no program opens it, no scan folder set |
+| `noFile`                                                               | `NOT_FOUND`     | a document written down without its file is opened, shown or saved                 |
 | `openBlocked`                                                          | `BLOCKED`       | the file's type runs code: it is never opened from the program                     |
 | `locked`, `deleted`                                                    | `WRONG_STATUS`  | a locked document, or one in the bin                                               |
 | `currentVersion`                                                       | `BLOCKED`       | the version in use cannot be taken out                                             |
@@ -231,15 +234,16 @@ keeps its class, code and details (`ATTACHMENT_ERROR_REVIVERS`).
 
 ## Semantics
 
-| Input                                                   | Result                                                                                     |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| the same content twice on one record                    | `existing` (unless `duplicates: "allow"`); on another record, stored once (`deduplicated`) |
-| `fatura.pdf.exe`, a `.bat`, a macro-enabled Office file | `blockedType`, whatever the bytes                                                          |
-| a JPEG photo larger than `imageMaxSide`                 | re-encoded down when that makes it smaller; a scan is kept whole                           |
-| EXIF `DateTimeOriginal` without an offset               | read in `timeZone`; with `OffsetTimeOriginal` at that offset; an impossible date is null   |
-| `İ`, `ı`, `ş` in a search                               | folded as data's `searchText` (`ışık` finds `IŞIK`)                                        |
-| a document in the bin                                   | kept with its versions and files until `disposeDocument`                                   |
-| a removed version's number                              | never given again                                                                          |
+| Input                                                   | Result                                                                                                                      |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| the same content twice on one record                    | `existing` (unless `duplicates: "allow"`); on another record, stored once (`deduplicated`)                                  |
+| a document without its file                             | `current` is null, `versionCount` 0; its expiry day is listed and it meets its required type; its first version is number 1 |
+| `fatura.pdf.exe`, a `.bat`, a macro-enabled Office file | `blockedType`, whatever the bytes                                                                                           |
+| a JPEG photo larger than `imageMaxSide`                 | re-encoded down when that makes it smaller; a scan is kept whole                                                            |
+| EXIF `DateTimeOriginal` without an offset               | read in `timeZone`; with `OffsetTimeOriginal` at that offset; an impossible date is null                                    |
+| `İ`, `ı`, `ş` in a search                               | folded as data's `searchText` (`ışık` finds `IŞIK`)                                                                         |
+| a document in the bin                                   | kept with its versions and files until `disposeDocument`                                                                    |
+| a removed version's number                              | never given again                                                                                                           |
 
 ## In a Han Dijit program
 

@@ -5,6 +5,7 @@ import {
   createFakeImageCodec,
   createMemoryAttachmentApi,
 } from "../../lib/testing";
+import { currentOf } from "../support/documents";
 import { jpeg, pdf, text } from "../support/files";
 import { entity, uid } from "../support/ids";
 
@@ -74,7 +75,7 @@ describe("createMemoryAttachmentApi", () => {
         createdAt: "2026-11-12T07:00:00.000Z",
       },
     });
-    expect(added(outcomes[1]).current.thumbnail).toBeNull();
+    expect(added(outcomes[1]).current?.thumbnail).toBeNull();
     const [third] = await api.attachBytes({
       entity: order,
       files: [{ name: "c.pdf", bytes: pdf(4) }],
@@ -152,7 +153,7 @@ describe("createMemoryAttachmentApi", () => {
       version: third.version,
       no: 1,
     });
-    expect(back.current.no).toBe(1);
+    expect(back.current?.no).toBe(1);
     await expect(
       api.deleteVersion({
         documentId: document.id,
@@ -177,7 +178,7 @@ describe("createMemoryAttachmentApi", () => {
         file: { name: "v4.pdf", bytes: pdf(4) },
       })
     );
-    expect(fourth.current.no).toBe(4);
+    expect(fourth.current?.no).toBe(4);
     await expect(
       api.preview({ documentId: document.id, no: 3 })
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -276,7 +277,7 @@ describe("createMemoryAttachmentApi", () => {
       current: { source: "scan" },
     });
     const [picked] = await api.pick({ entity: entity(2) });
-    expect(added(picked).current.source).toBe("file");
+    expect(added(picked).current?.source).toBe("file");
     const preview = await api.preview({ documentId: image.id });
     expect(preview.image).toMatch(/^data:image\/jpeg;base64,/);
     expect(preview.thumbnail).toBe(preview.image);
@@ -289,13 +290,13 @@ describe("createMemoryAttachmentApi", () => {
     ).toBeNull();
     expect(
       await api.thumbnails([
-        image.current.hash,
-        added(doc).current.hash,
+        currentOf(image).hash,
+        currentOf(added(doc)).hash,
         "f".repeat(64),
       ])
     ).toEqual({
-      [image.current.hash]: preview.image,
-      [added(doc).current.hash]: null,
+      [currentOf(image).hash]: preview.image,
+      [currentOf(added(doc)).hash]: null,
       ["f".repeat(64)]: null,
     });
     await api.open({ documentId: image.id });
@@ -328,7 +329,7 @@ describe("createMemoryAttachmentApi", () => {
       "added",
       "rejected",
     ]);
-    expect(added(outcomes[0]).current.source).toBe("scan");
+    expect(added(outcomes[0]).current?.source).toBe("scan");
     await expect(
       scans.attach({ entity: order, ids: ["yok.pdf"] })
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -350,5 +351,31 @@ describe("createMemoryAttachmentApi", () => {
       width: 100,
       height: 50,
     });
+  });
+
+  test("should write down a document without its file as the module does", async () => {
+    const api = createMemoryAttachmentApi({
+      limits: { maxDocumentsPerEntity: 1 },
+    });
+    const bare = await api.create({
+      entity: order,
+      title: "Ruhsat",
+      category: "ruhsat",
+    });
+    expect(bare).toMatchObject({ category: "ruhsat", current: null });
+    await expect(
+      api.create({ entity: order, title: "x" })
+    ).rejects.toMatchObject({ details: { reason: "tooMany" } });
+    await expect(api.preview({ documentId: bare.id })).rejects.toMatchObject({
+      details: { reason: "noFile" },
+    });
+    const filled = added(
+      await api.addVersionBytes({
+        documentId: bare.id,
+        version: bare.version,
+        file: { name: "a.pdf", bytes: pdf(1) },
+      })
+    );
+    expect(filled.current?.no).toBe(1);
   });
 });
